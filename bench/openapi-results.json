@@ -1,0 +1,375 @@
+{
+  "summary": {
+    "documents": 10,
+    "compiledDocuments": 0,
+    "operations": 88,
+    "supportedInIsolation": 0,
+    "responseStatuses": {
+      "200": 68,
+      "201": 18,
+      "202": 6,
+      "204": 9,
+      "400": 13,
+      "401": 33,
+      "403": 5,
+      "404": 5,
+      "415": 1,
+      "422": 2,
+      "429": 1,
+      "500": 6,
+      "default": 22
+    },
+    "documentFeatures": {
+      "security": 10,
+      "otherKeyword": 6,
+      "servers": 6,
+      "parameters": 3,
+      "pathWithoutOperations": 1
+    },
+    "operationBlockers": {
+      "non200Responses": 70,
+      "parameters": 67,
+      "extension": 66,
+      "security": 58,
+      "nonliteralPath": 47,
+      "response.errorStatus": 43,
+      "schema.format": 42,
+      "otherKeyword": 39,
+      "otherMedia": 39,
+      "schema.type": 33,
+      "schema.default": 32,
+      "response.otherSuccess": 31,
+      "schema.otherKeyword": 31,
+      "servers": 28,
+      "optionalRequest": 27,
+      "schema.composition": 25,
+      "schema.pattern": 25,
+      "missingJson": 23,
+      "response.default": 22,
+      "schema.enum": 22,
+      "missing200": 20,
+      "schema.nullable": 19,
+      "referenceSiblings": 6
+    }
+  },
+  "files": [
+    {
+      "sha256": "c8b5ff931e265a81bce87df0e27a8d512fa056623b99b7a7d307b6ad9f9c0f8e",
+      "compiles": false,
+      "operations": 1,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 1,
+        "401": 1
+      },
+      "documentFeatures": [
+        "security"
+      ],
+      "operationBlockers": {
+        "extension": 1,
+        "non200Responses": 1,
+        "otherMedia": 1,
+        "response.errorStatus": 1,
+        "schema.default": 1
+      }
+    },
+    {
+      "sha256": "7ceb86ecf5b070634996f39f9870c1cc4e4aa3eb9cbc85be8e509a498a7fb53d",
+      "compiles": false,
+      "operations": 15,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 15,
+        "201": 5,
+        "202": 2,
+        "401": 15
+      },
+      "documentFeatures": [
+        "security"
+      ],
+      "operationBlockers": {
+        "extension": 15,
+        "non200Responses": 15,
+        "otherMedia": 15,
+        "response.errorStatus": 15,
+        "schema.default": 15,
+        "parameters": 14,
+        "schema.composition": 14,
+        "schema.type": 14,
+        "nonliteralPath": 12,
+        "missingJson": 7,
+        "response.otherSuccess": 6,
+        "optionalRequest": 2,
+        "schema.format": 2
+      }
+    },
+    {
+      "sha256": "81200d3afcd34b28bcfc65d853f2aab1530b04af29a0ed93b4e5d6aa1ef1cb37",
+      "compiles": false,
+      "operations": 12,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 12,
+        "201": 3,
+        "202": 2,
+        "401": 12
+      },
+      "documentFeatures": [
+        "security"
+      ],
+      "operationBlockers": {
+        "extension": 12,
+        "non200Responses": 12,
+        "otherMedia": 12,
+        "response.errorStatus": 12,
+        "schema.default": 12,
+        "parameters": 11,
+        "schema.composition": 11,
+        "schema.type": 11,
+        "nonliteralPath": 9,
+        "schema.format": 8,
+        "missingJson": 5,
+        "response.otherSuccess": 4,
+        "optionalRequest": 2
+      }
+    },
+    {
+      "sha256": "9077133c6af1c993f466a91f9f870daaee779581adc2c3614176c273dd2f52a2",
+      "compiles": false,
+      "operations": 1,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 1,
+        "401": 1
+      },
+      "documentFeatures": [
+        "security"
+      ],
+      "operationBlockers": {
+        "non200Responses": 1,
+        "response.errorStatus": 1,
+        "schema.default": 1
+      }
+    },
+    {
+      "sha256": "32a729f6373cf2f2bf801ac577bb2cd87505959e5de543585cdfe7981b5ffb97",
+      "compiles": false,
+      "operations": 4,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 3,
+        "201": 1,
+        "204": 1,
+        "400": 3,
+        "401": 4,
+        "403": 4,
+        "404": 2,
+        "422": 2,
+        "500": 4,
+        "default": 4
+      },
+      "documentFeatures": [
+        "otherKeyword",
+        "parameters",
+        "security",
+        "servers"
+      ],
+      "operationBlockers": {
+        "non200Responses": 4,
+        "parameters": 4,
+        "response.default": 4,
+        "response.errorStatus": 4,
+        "schema.enum": 4,
+        "security": 4,
+        "extension": 3,
+        "referenceSiblings": 3,
+        "schema.format": 3,
+        "schema.otherKeyword": 3,
+        "schema.pattern": 3,
+        "nonliteralPath": 2,
+        "optionalRequest": 2,
+        "otherKeyword": 2,
+        "response.otherSuccess": 2,
+        "schema.default": 2,
+        "missing200": 1,
+        "schema.type": 1
+      }
+    },
+    {
+      "sha256": "4702a4c2601a087cdde7481f1b55800abb568906e50dde867bb958b4b25afecf",
+      "compiles": false,
+      "operations": 16,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 10,
+        "201": 2,
+        "202": 2,
+        "204": 2,
+        "default": 16
+      },
+      "documentFeatures": [
+        "otherKeyword",
+        "parameters",
+        "security",
+        "servers"
+      ],
+      "operationBlockers": {
+        "non200Responses": 16,
+        "response.default": 16,
+        "security": 15,
+        "schema.otherKeyword": 13,
+        "parameters": 10,
+        "schema.enum": 9,
+        "nonliteralPath": 8,
+        "schema.format": 8,
+        "missing200": 6,
+        "response.otherSuccess": 6,
+        "schema.pattern": 6,
+        "optionalRequest": 5,
+        "otherKeyword": 3,
+        "extension": 1,
+        "schema.type": 1
+      }
+    },
+    {
+      "sha256": "40f2af0c02c204dde9227b14a6f9f91c2a6cc4222fe2c7c20983c6bc6f9e52b4",
+      "compiles": false,
+      "operations": 2,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 2,
+        "400": 1,
+        "403": 1,
+        "500": 1,
+        "default": 2
+      },
+      "documentFeatures": [
+        "otherKeyword",
+        "parameters",
+        "security",
+        "servers"
+      ],
+      "operationBlockers": {
+        "non200Responses": 2,
+        "parameters": 2,
+        "referenceSiblings": 2,
+        "response.default": 2,
+        "schema.format": 2,
+        "schema.otherKeyword": 2,
+        "schema.pattern": 2,
+        "security": 2,
+        "extension": 1,
+        "response.errorStatus": 1,
+        "schema.default": 1,
+        "schema.enum": 1
+      }
+    },
+    {
+      "sha256": "d534b78d590a79797b9ca647f84272d61be43decbb3c7eeab1d7e75d3fe60f12",
+      "compiles": false,
+      "operations": 23,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 13,
+        "201": 6,
+        "204": 4,
+        "400": 1,
+        "415": 1,
+        "429": 1,
+        "500": 1
+      },
+      "documentFeatures": [
+        "otherKeyword",
+        "pathWithoutOperations",
+        "security",
+        "servers"
+      ],
+      "operationBlockers": {
+        "extension": 23,
+        "otherKeyword": 23,
+        "security": 23,
+        "servers": 23,
+        "schema.nullable": 13,
+        "optionalRequest": 12,
+        "parameters": 12,
+        "missingJson": 11,
+        "non200Responses": 11,
+        "otherMedia": 11,
+        "missing200": 10,
+        "response.otherSuccess": 10,
+        "schema.pattern": 10,
+        "schema.format": 8,
+        "schema.otherKeyword": 8,
+        "nonliteralPath": 6,
+        "schema.type": 2,
+        "response.errorStatus": 1,
+        "schema.enum": 1
+      }
+    },
+    {
+      "sha256": "83b5ddc892acda7b741717c359195d4d069640129ed1347f4b37285ea7f48d13",
+      "compiles": false,
+      "operations": 10,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 7,
+        "201": 1,
+        "204": 2,
+        "400": 8,
+        "404": 3
+      },
+      "documentFeatures": [
+        "otherKeyword",
+        "security",
+        "servers"
+      ],
+      "operationBlockers": {
+        "parameters": 10,
+        "security": 10,
+        "non200Responses": 8,
+        "nonliteralPath": 8,
+        "response.errorStatus": 8,
+        "otherKeyword": 7,
+        "schema.format": 7,
+        "extension": 6,
+        "schema.enum": 5,
+        "optionalRequest": 4,
+        "missing200": 3,
+        "response.otherSuccess": 3,
+        "schema.nullable": 2,
+        "schema.type": 2,
+        "referenceSiblings": 1,
+        "schema.otherKeyword": 1,
+        "servers": 1
+      }
+    },
+    {
+      "sha256": "01cbdbcf97463fd1c471fd49108c2ea89762bd5205f3d186637a743ff0b1304f",
+      "compiles": false,
+      "operations": 4,
+      "supportedInIsolation": 0,
+      "responseStatuses": {
+        "200": 4
+      },
+      "documentFeatures": [
+        "otherKeyword",
+        "security",
+        "servers"
+      ],
+      "operationBlockers": {
+        "extension": 4,
+        "otherKeyword": 4,
+        "parameters": 4,
+        "schema.format": 4,
+        "schema.nullable": 4,
+        "schema.otherKeyword": 4,
+        "schema.pattern": 4,
+        "security": 4,
+        "servers": 4,
+        "nonliteralPath": 2,
+        "schema.enum": 2,
+        "schema.type": 2
+      }
+    }
+  ]
+}

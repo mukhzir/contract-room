@@ -41,6 +41,12 @@ node src/cli.js examples/baseline.json examples/proposal.json examples/consumers
 
 The first command exits 0. The second intentionally exits 1 and prints three findings. Exit 2 blocks unsupported or invalid inputs. Client checks are optional. A missing declaration never suppresses a contract break.
 
+## Check whether your API fits
+
+Run `node src/audit.js --details examples/baseline.json` or supply your own local OpenAPI 3.0 JSON files. The audit lists unsupported features together and shows which operations they affect. It reads files offline and leaves review decisions untouched.
+
+In a [reproducible sample of ten public specifications](docs/openapi-audit.md), none of the 88 operations fit the entire supported subset. Seventy declared responses beyond 200, and 67 used parameters. The audit helps identify those limits before you set up a room.
+
 ## How it works
 
 ```mermaid
