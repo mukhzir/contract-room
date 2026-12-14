@@ -1,0 +1,154 @@
+import {compile, consumersFor, escapePart, pointerParts, requireInput, Unsupported} from './input.js';
+
+const omit = Symbol('missing');
+
+function sample(schema) {
+  switch (schema.kind) {
+    case 'string': return 'example';
+    case 'number': return 1.5;
+    case 'integer': return 7;
+    case 'boolean': return true;
+    case 'array': return [];
+    case 'object':
+      return Object.fromEntries([...schema.required].map(k => [k, sample(schema.fields.get(k))]));
+  }
+}
+
+const pointer = parts => parts.map(k => '/' + escapePart(k)).join('');
+
+// Seek a value allowed by source and forbidden by target. A request travels
+// old -> new; the response flows in the opposite direction. Each recursive
+// frame lifts a child's witness into a valid instance of its parent.
+function subset(source, target, parts, emit) {
+  if (source.kind === 'integer' && target.kind === 'number') return;
+  if (source.kind !== target.kind) {
+    emit(parts, 'type', sample(source), source.kind, target.kind);
+    return;
+  }
+  if (source.kind === 'array') {
+    subset(source.items, target.items, [...parts, '0'], (p, rule, v, ...types) =>
+      emit(p, rule, [v], ...types));
+    return;
+  }
+  if (source.kind !== 'object') return;
+  function at(key, path, rule, value, from, to) {
+    const object = sample(source);
+    if (value !== omit) Object.defineProperty(object, key, {value, enumerable: true});
+    emit(path, rule, object, from, to);
+  }
+  for (const [key, dest] of target.fields) {
+    const path = [...parts, key];
+    if (target.required.has(key) && !source.required.has(key)) {
+      at(key, path, 'required', omit, source.fields.has(key) ? 'optional' : 'undeclared', 'required');
+      continue;
+    }
+    if (source.fields.has(key)) {
+      subset(source.fields.get(key), dest, path, (p, ...args) => at(key, p, ...args));
+    } else if (source.open) {
+      // An unconstrained property can be null. All typed schemas here forbid null.
+      at(key, path, 'constrained', null, 'any', dest.kind);
+    }
+  }
+  if (!target.open) {
+    for (const [key, src] of source.fields) {
+      if (!target.fields.has(key)) {
+        at(key, [...parts, key], 'extra', sample(src), src.kind, 'forbidden');
+      }
+    }
+    if (source.open) {
+      let k = 'extra';
+      while (source.fields.has(k) || target.fields.has(k)) k += '_';
+      at(k, [...parts, k], 'extra', null, 'any', 'forbidden');
+    }
+  }
+}
+
+// Only attribute failures along the reported path. A generated response can
+// violate several requirements, and each deserves its own evidence.
+function failedChecks(issue, clients) {
+  const failed = [];
+  if (issue.side !== 'response') return failed;
+  for (const c of clients) {
+    for (const check of c.checks ?? []) {
+      if (issue.operation !== check.operation ||
+        !(check.pointer === issue.pointer || check.pointer.startsWith(issue.pointer + '/'))) continue;
+      let current = issue.example;
+      for (const key of pointerParts(check.pointer)) {
+        if (!current || typeof current !== 'object' || !Object.hasOwn(current,key)) {
+          current = undefined;
+          break;
+        }
+        current = current[key];
+      }
+      const actual = current === undefined ? 'missing' : current === null ? 'null' :
+        Array.isArray(current) ? 'array' : Number.isInteger(current) ? 'integer' : typeof current;
+      if (actual !== check.type && !(check.type === 'number' && actual === 'integer')) {
+        failed.push({client:c.name,pointer:check.pointer,expected:check.type,actual});
+      }
+    }
+  }
+  return failed;
+}
+
+export function analyze(baseline, candidate, consumers = []) {
+  const old = compile(baseline);
+  consumersFor(consumers, old);
+  const findings = [];
+  const report = {operations: old.size, findings, status: 'clear', truncated: false};
+  let next;
+  try {
+    next = compile(candidate);
+  } catch (error) {
+    if (!(error instanceof Unsupported)) throw error;
+    return {...report, status: 'unknown', reason: error.message, at: error.at};
+  }
+  report.candidateOperations = next.size;
+  const full = Symbol('report limit');
+  let bytes = 0;
+  function add(issue) {
+    issue.failedChecks = failedChecks(issue,consumers);
+    const size = JSON.stringify(issue).length;
+    requireInput(size <= 250000, 'Counterexample exceeds the report limit.');
+    if (findings.length >= 40 || bytes + size > 500000) {
+      report.truncated = true;
+      throw full;
+    }
+    findings.push(issue);
+    bytes += size;
+    report.status = 'breaking';
+  }
+  try {
+    for (const [operation, before] of old) {
+      const after = next.get(operation);
+      const users = consumers.filter(c => c.uses.includes(operation)).map(c => c.name);
+      const base = {operation, consumers: users};
+      if (!after) {
+        add({...base, side: 'operation', rule: 'removed', pointer: '', example: before.request ? sample(before.request) : null,
+          before: 'available', after: 'removed'});
+        continue;
+      }
+      if (!!before.request !== !!after.request) {
+        // Removing the body contract leaves acceptance unspecified.
+        if (!after.request) {
+          report.reason = 'Request body acceptance is unspecified for ' + operation;
+          report.at = operation;
+          if (report.status === 'clear') report.status = 'unknown';
+        } else {
+          add({...base, side: 'request', rule: 'body', pointer: '', example: null, before: 'absent', after: 'required'});
+        }
+      }
+      for (const side of ['response', 'request']) {
+        if (!before[side] || !after[side]) continue;
+        const outgoing = side === 'response';
+        const [src, dst] = outgoing ? [after, before] : [before, after];
+        subset(src[side], dst[side], [], (path, rule, example, from, to) => {
+          add({...base, side, rule, example, pointer: pointer(path),
+            before: outgoing ? to : from, after: outgoing ? from : to});
+        });
+      }
+    }
+  } catch (error) {
+    if (error !== full) throw error;
+  }
+  return report;
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "name": "iOS tracker",
+    "checks": [
+      {"operation":"GET /tracking", "pointer":"/delivery/eta", "type":"string"}
+    ],
+    "uses": [
+      "GET /tracking"
+    ]
+  },
+  {
+    "name": "Support desk",
+    "checks": [
+      {"operation":"GET /tracking", "pointer":"/trackingId", "type":"string"}
+    ],
+    "uses": [
+      "GET /tracking",
+      "GET /carriers"
+    ]
+  },
+  {
+    "name": "Merchant portal",
+    "uses": [
+      "POST /shipments",
+      "GET /carriers"
+    ]
+  }
+]
