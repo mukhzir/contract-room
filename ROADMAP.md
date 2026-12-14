@@ -11,7 +11,7 @@
 ## 0.2 · Operate with competing users
 
 1. [Measure and bound contention](https://github.com/mukhzir/contract-room/issues/1). Retain the guarantee that a stale proposal cannot commit while a worker computes.
-2. Rehearse restore from an older snapshot and invalidate all pre-restore validators. Add a test demonstrating rejection even if the old event sequence is reused.
+2. Completed [offline recovery](docs/operations.md#offline-recovery-drill). A restored room has a fresh identity even when the event sequence is reused.
 3. Exercise a representative collection of public specifications. Rank unsupported features by frequency. Extend one feature at a time with negative cases, independent validation and example replay.
 
 ## Later release decisions

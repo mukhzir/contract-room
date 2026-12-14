@@ -29,12 +29,26 @@ This release targets a private single-host service. Keep public network access d
 
 Monitor /healthz, authenticated /api/metrics, disk usage and structured log status codes. Metrics reset at process restart. A surge of 412s signals stale clients. For repeated 503s check competing SQLite writers and disk health. The service does not log raw contracts, bearer values or notes. Do not add request-body logging in a reverse proxy.
 
-## Recovery and delivery
+## Offline recovery drill
 
-1. Stop writers and close the service before copying the entire data directory, including any WAL sidecars, into a restricted backup. Keep a record of the image digest or Git commit.
-2. Restore to a separate directory. Start the matching service version against that copy. Check health, latest revision, decision, digest and a historical report before switching traffic. Invalidate open client sessions after any restore. Reusing an older database can also reuse old tags.
-3. For rotation replace both keys atomically and restart the service. Reopen sessions using the new credentials. The schema is initialized with user_version 1. Unknown database versions fail closed.
-4. The verify job builds and restarts a disposable Compose service. Only a version tag matching v* triggers image publication to GitHub Container Registry after verification. Review the tagged source, select a new version and pin the resulting image by digest. The publish job rebuilds the image, so verify the released digest before rollout.
-5. To deploy the static example choose GitHub Actions as the Pages source and dispatch **Verify and deliver** on main with **publish_demo** enabled. Only the generated site/index.html is uploaded. Verify the live URL by switching from the breaking sample to the compatible one. Roll back through a reviewed revert and dispatch again.
+**Use the restore command for every rollback.** Starting the server directly on a copied database reuses the old identity. A tab with the same event number could then submit a decision without seeing the restored state. Normal restarts keep the identity.
+
+1. Record the head event number, revision digest, decision, an earlier report and the running commit. Block traffic, stop all writers and close the service. Keep the former working directory for rollback. Take a restricted copy of the entire offline data directory, including any matching WAL sidecars. Never copy files independently from a live room.
+2. Choose a trusted snapshot and an unused destination under a private parent. The example assumes a backup in `backup` and a new directory named `recovered`. Run the command from a checkout that supports the snapshot's schema version.
+
+```sh
+node src/restore.js backup/room.sqlite recovered
+```
+
+The command opens only a staging copy. It replays any adjacent WAL, checks schema version 1, SQLite integrity, foreign keys, revision digests and submission history, then rotates the room UUID and checkpoints the changes. On success it publishes `recovered/room.sqlite` and prints the revision count and last event number. These checks cannot detect an omitted WAL or authenticate a backup. Compare the output with your saved records. Never start the service on a failed or interrupted restore. A missing database would initialize an empty installation from the seed.
+
+3. Confirm the file exists. With traffic still blocked, set `DATABASE` to the recovered file and start the service. For PowerShell, use `$env:DATABASE = (Resolve-Path recovered/room.sqlite).Path` followed by `node --env-file=.env src/main.js`. In Compose, mount the recovered directory at `/data` with write access for the container user. Verify health, the current digest, decision and earlier report. Reopen client sessions. A pre-restore tag must produce a full read on GET and 412 on a conditional write. Run `node --test tests/restore.test.js` to exercise this on disposable data.
+4. Resume traffic only after verification. For rollback, stop the recovered service, save its directory separately, and run the same command on the former offline copy into another new destination. Verify again. Reconcile any intervening decisions manually before reopening writes. Restoration cannot merge diverging histories.
+
+## Rotation and delivery
+
+1. For key rotation replace both keys atomically and restart the service. Reopen sessions using the new credentials. Restoring a snapshot changes review tags independently of these credentials.
+2. The verify job builds and restarts a disposable Compose service. Only a version tag matching v* triggers image publication to GitHub Container Registry after verification. Review the tagged source, select a new version and pin the resulting image by digest. The publish job rebuilds the image, so verify the released digest before rollout.
+3. To deploy the static example choose GitHub Actions as the Pages source and dispatch **Verify and deliver** on main with **publish_demo** enabled. Only the generated site/index.html is uploaded. Verify the live URL by switching from the breaking sample to the compatible one. Roll back through a reviewed revert and dispatch again.
 
 No external database, cloud account, hosted AI model or production credential is required for the example.

@@ -1,5 +1,9 @@
 # Engineering record
 
+## 0.2 in progress · Offline recovery
+
+Reproduced [issue 3](https://github.com/mukhzir/contract-room/issues/3) by submitting a decision with the original tag against a plain file copy. The copy accepted it. The [recovery command](docs/operations.md#offline-recovery-drill) now changes the identity in a new destination. The HTTP regression test restores event 3, rejects stale writes by both roles with 412, compares the full history with the snapshot, then approves with a refreshed tag at event 4. Separate fixtures cover committed WAL frames, repeated recovery and invalid backups. Normal restarts preserve the new tag.
+
 ## 0.1 release candidate · December 14, 2026
 
 Contract Room is a working single-room service with a CLI and a standalone browser inspector. A publisher submits an OpenAPI proposal. A reviewer can inspect counterexamples and approve only a clear, current revision. The shared baseline and consumer list are fixed at initialization.
@@ -28,7 +32,7 @@ The current path recomputes the baseline for each proposal. These numbers exclud
 
 **Ready for a local demonstration and private evaluation.** Strongest evidence is that the implementation tests the generated examples independently and forces competing writers to serialize. Two clients can share an operation while only one has an assertion that fails. The screen now distinguishes those facts.
 
-**Before wider deployment** measure event-loop delay under competing reads and comparisons, add admission control, and establish a database restore drill that prevents tag reuse. The first deployment is single-host. There is no tenant isolation, individual audit identity, automatic pruning or multi-region recovery. The comparator excludes many production OpenAPI features. When extending it, prove a witness is valid under one schema and invalid under the other before enabling approval.
+**Before wider deployment** measure event-loop delay under competing reads and comparisons and add admission control. The first deployment is single-host. There is no tenant isolation, individual audit identity, automatic pruning or multi-region recovery. The comparator excludes many production OpenAPI features. When extending it, prove a witness is valid under one schema and invalid under the other before enabling approval.
 
 ### Continuity
 
