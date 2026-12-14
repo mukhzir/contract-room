@@ -30,7 +30,7 @@ function fixture(t) {
 test('restored HTTP room rejects stale decisions and submissions at the same sequence', async t => {
   const {file,dest} = fixture(t);
   const original = openStore(file,seed);
-  const changes = original.decide(original.state().etag,
+  const changes = await original.decide(original.state().etag,
     {kind:'changes_requested',note:'Retain ETA.'},'reviewer');
   const saved = await original.submit(changes.etag,JSON.stringify({spec:compatible}),'publisher');
   const previous = original.revision(1);

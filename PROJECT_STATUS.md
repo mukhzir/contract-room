@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · SQLite write contention · December 14, 2026
+
+[Issue 14](https://github.com/mukhzir/contract-room/issues/14) replaces synchronous lock waits during requests with up to ten asynchronous retries of BEGIN IMMEDIATE. One local caller may wait. Other writes can receive 503 with Retry-After. Once acquired, the transaction still checks the original review tag. A competing decision invalidates the stale write. The internal decision method now returns a promise. There is no schema change or static inspector update.
+
+On Node 24.24.0, Linux x64, 65 local tests passed with 97.65% line and 93.50% branch coverage across instrumented source. The offline build passed. [Four completed trials](docs/sqlite-locks.md) measured 60 approval attempts across the baseline and updated server. Long holds preserved the prior review until retry. Median short-hold approval time rose from 447 to 479 ms. Synchronous disk work and startup lock waits remain. OpenAI Codex implemented and tested the change and prepared the measurements and documentation.
+
+Next, [retain browser drafts when refreshing a stale or uncertain save](https://github.com/mukhzir/contract-room/issues/16). Closing and reopening the editor currently resets the draft.
+
 ## 0.2 in progress · Concurrent review reads · December 14, 2026
 
 [Issue 12](https://github.com/mukhzir/contract-room/issues/12) adds [single-response reuse](docs/architecture.md#how-can-a-review-be-reused-safely) and authenticated cache metrics. A second connection can approve a revision during an in-flight comparison. The approval invalidates the previous bytes, the stale submission returns 412 and subsequent reads preserve the winning decision. No database migration or static inspector change is required.

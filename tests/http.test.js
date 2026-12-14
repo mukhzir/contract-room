@@ -4,6 +4,7 @@ import {once} from 'node:events';
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
+import {DatabaseSync} from 'node:sqlite';
 import {Worker} from 'node:worker_threads';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -22,9 +23,9 @@ const secret = () => randomBytes(32).toString('base64url');
 const writer = secret(), reader = secret();
 const approval = {kind:'approved',note:'OK'};
 
-async function setup(t,makeComparator,seed=()=>({baseline,proposal,consumers}),path=':memory:') {
+async function setup(t,makeComparator,seed=()=>({baseline,proposal,consumers}),path=':memory:',waitForLock) {
   const log = [];
-  const store = openStore(path,seed,makeComparator);
+  const store = openStore(path,seed,makeComparator,waitForLock);
   const server = apiServer(store,{auth:credentials(writer,reader),log:line=>log.push(JSON.parse(line))});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -161,16 +162,16 @@ test('busy comparison leaves reads and decisions available and cannot commit ove
 const cacheStats = async call => (await (await call(reader,'GET',null,undefined,'/api/metrics')).json()).reviewCache;
 const conditional = (call,tag) => call(reader,'GET',null,undefined,'/api/review',{'If-None-Match':tag});
 
-async function sharedRoom(t,makeComparator) {
+async function sharedRoom(t,makeComparator,waitForLock) {
   const dir = mkdtempSync(join(tmpdir(),'review-reads-'));
   const file = join(dir,'room.db');
-  const room = await setup(t,makeComparator,()=>({baseline,proposal:compatible,consumers}),file);
+  const room = await setup(t,makeComparator,()=>({baseline,proposal:compatible,consumers}),file,waitForLock);
   const peer = openStore(file);
   t.after(()=>{
     peer.close();
     rmSync(dir,{recursive:true,force:true});
   });
-  return {...room,peer};
+  return {...room,peer,file};
 }
 
 test('a warm review still authenticates each request and keeps per-request headers separate',async t=>{
@@ -197,7 +198,7 @@ test('external decisions invalidate the same revision and external submissions r
   const first = await call(reader);
   const tag = first.headers.get('etag');
   const original = await first.json();
-  const approved = peer.decide(tag,approval,'reviewer');
+  const approved = await peer.decide(tag,approval,'reviewer');
   const changed = await conditional(call,tag);
   assert.equal(changed.status,200);
   assert.equal(changed.headers.get('etag'),approved.etag);
@@ -220,15 +221,16 @@ test('a commit between tag lookup and reload cannot label new bytes with an olde
   const tag = (await call(reader)).headers.get('etag');
   const submitted = await peer.submit(tag,JSON.stringify({spec:baseline}),'publisher');
   const getTag = store.currentTag;
-  let decision;
+  let pendingDecision;
   store.currentTag = () => {
     const observed = getTag();
     store.currentTag = getTag;
-    decision = peer.decide(observed,approval,'reviewer');
+    pendingDecision = peer.decide(observed,approval,'reviewer');
     return observed;
   };
   const response = await conditional(call,tag);
   assert.equal(response.status,200);
+  const decision = await pendingDecision;
   assert.notEqual(submitted.etag,decision.etag);
   assert.equal(response.headers.get('etag'),decision.etag);
   assert.equal(await response.text(),JSON.stringify(decision.data));
@@ -251,7 +253,7 @@ test('an external approval wins while a publisher compares against the warm head
   let approved;
   try {
     await started.promise;
-    approved = peer.decide(tag,approval,'reviewer');
+    approved = await peer.decide(tag,approval,'reviewer');
     const fresh = await conditional(call,tag);
     assert.equal(fresh.headers.get('etag'),approved.etag);
     assert.equal(await fresh.text(),JSON.stringify(approved.data));
@@ -286,3 +288,91 @@ test('oversized UTF-8 responses evict the previous snapshot and remain readable'
   assert.equal(await (await call(reader)).text(),await small.text());
   assert.equal((await cacheStats(call)).hits,1);
 });
+
+// Hold an actual WAL writer. Control only the retry timer so no assertions
+// depend on the speed of the host or the event loop.
+async function contended(t,method,duringWait) {
+  const entered = Promise.withResolvers(), resume = Promise.withResolvers();
+  const delays = [];
+  const room = await sharedRoom(t,undefined,ms=>{
+    delays.push(ms);
+    entered.resolve();
+    return resume.promise;
+  });
+  const {call,file} = room;
+  const first = await call(reader);
+  const tag = first.headers.get('etag');
+  const initial = await first.text();
+  const db = new DatabaseSync(file);
+  const send = () => method === 'POST' ? call(reader,'POST',tag,approval) : call(writer,'PUT',tag,{spec:proposal});
+  db.exec('BEGIN IMMEDIATE');
+  const pending = send();
+  try {
+    await Promise.race([entered.promise,pending.then(r=>assert.fail('Unexpected early status '+r.status))]);
+    await duringWait?.({...room,db,tag,initial});
+    resume.resolve();
+    const result = await pending;
+    return {...room,tag,initial,delays,result,send};
+  } finally {
+    db.close();
+    resume.resolve();
+  }
+}
+
+test('a waiting approval allows reads, sheds extra writes and commits once after release',async t=>{
+  const {result,call,delays,send} = await contended(t,'POST',async ({call,db,tag,initial})=>{
+    assert.equal(await (await call(reader)).text(),initial);
+    assert.equal((await conditional(call,tag)).status,304);
+    assert.equal((await call(reader,'GET',null,undefined,'/healthz')).status,200);
+    assert.equal((await call(writer,'POST',tag,approval)).status,403);
+    for (const extra of [await call(reader,'POST',tag,approval),await call(writer,'PUT',tag,{spec:proposal})]) {
+      assert.equal(extra.status,503);
+      assert.equal(extra.headers.get('retry-after'),'1');
+    }
+    db.exec('ROLLBACK');
+  });
+  assert.deepEqual(delays,[10]);
+  assert.equal(result.status,200);
+  const updated = await result.json();
+  assert.deepEqual(updated.events.map(e=>e.kind),['approved','submitted']);
+  assert.deepEqual(await (await call(reader)).json(),updated);
+  assert.equal((await send()).status,412);
+  const metrics = await (await call(reader,'GET',null,undefined,'/api/metrics')).json();
+  assert.equal(metrics.databaseBusy,2);
+  assert.equal(metrics.comparisonUnavailable,0);
+});
+
+for (const method of ['PUT','POST']) {
+  test(method+' rechecks the tag after an external decision wins the write lock',async t=>{
+    const {call,peer,result,tag} = await contended(t,method,async ({db,call,initial})=>{
+      db.exec("INSERT INTO events(revision,kind,actor,note) VALUES(1,'changes_requested','reviewer','Retain ETA')");
+      assert.equal(await (await call(reader)).text(),initial);
+      db.exec('COMMIT');
+    });
+    assert.equal(result.status,412);
+    const saved = peer.state();
+    assert.equal(saved.data.current.id,1);
+    assert.deepEqual(saved.data.events.map(e=>e.kind),['changes_requested','submitted']);
+    const refresh = await conditional(call,tag);
+    assert.equal(refresh.headers.get('etag'),saved.etag);
+    assert.equal(await refresh.text(),JSON.stringify(saved.data));
+    assert.equal((await conditional(call,saved.etag)).status,304);
+  });
+
+  test(method+' exhausts bounded retries with no partial writes and recovers exactly once',async t=>{
+    const {call,peer,result,tag,delays,send,initial} = await contended(t,method);
+    assert.deepEqual(delays,[10,20,40,80,100,100,100,100,100,100]);
+    assert.equal(result.status,503);
+    assert.equal(result.headers.get('retry-after'),'1');
+    assert.equal((await result.json()).id,result.headers.get('x-request-id'));
+    assert.equal(peer.currentTag(),tag);
+    assert.equal(await (await call(reader)).text(),initial);
+    assert.throws(()=>peer.revision(2),{status:404});
+    assert.equal((await send()).status,200);
+    assert.equal((await send()).status,412);
+    const {events,current,decision} = peer.state().data;
+    assert.equal(events.length,2);
+    assert.equal(current.id,method === 'PUT' ? 2 : 1);
+    assert.equal(decision,method === 'PUT' ? 'submitted' : 'approved');
+  });
+}
