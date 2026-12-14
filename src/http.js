@@ -11,6 +11,7 @@ const maxSnapshotBytes = 1024 * 1024;
 const resources = new Map([
   ['/', ['index.html','text/html']],
   ['/app.js', ['app.js','text/javascript']],
+  ['/recovery.js', ['recovery.js','text/javascript']],
   ['/findings.js', ['findings.js','text/javascript']],
   ['/style.css', ['style.css','text/css']],
   ['/mark.svg', ['mark.svg','image/svg+xml']]
@@ -169,12 +170,12 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
       if (error instanceof ComparisonUnavailable) {
         counters.comparisonUnavailable++;
         res.setHeader('Retry-After','1');
-        return send(503,{error:error.message});
+        return send(503,{error:error.message,writeRejected:true});
       }
       if (sqliteBusy(error) || (error instanceof Conflict && error.status === 503)) {
         counters.databaseBusy++;
         res.setHeader('Retry-After','1');
-        return send(503,{error:'Database busy. Refresh before retrying.',id});
+        return send(503,{error:'Database busy. Refresh before retrying.',id,writeRejected:!get});
       }
       if (error instanceof Conflict) {
         if (error.status === 401) res.setHeader('WWW-Authenticate','Bearer');

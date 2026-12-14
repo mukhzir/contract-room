@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · Draft recovery · December 14, 2026
+
+[Issue 16](https://github.com/mukhzir/contract-room/issues/16) adds tab-local draft recovery, explicit reuse and a [check against recent activity](docs/architecture.md#recovering-a-draft). Busy write rejections carry an explicit marker. No database migration or new runtime dependency is required. Shared roles and the 30-event window limit what can be inferred after a lost response. Recovery belongs to the private service and local demo.
+
+Node 24.24.0 passed 71 tests with 97.65% line and 93.50% branch coverage for src. Lint and the offline build passed. Local Chromium 149 exercised independent roles, keyboard recovery, responsive widths, a rejected write, an interrupted read, a lost PUT response and an intermediary 503 after a committed POST. Activity showed one decision. OpenAI Codex implemented and tested these changes, captured the recovery screenshot and wrote the documentation.
+
+Next, [fix inconsistent decoding](https://github.com/mukhzir/contract-room/issues/18). Two differently malformed inputs produced a clear CLI result while the audit rejected them.
+
 ## 0.2 in progress · SQLite write contention · December 14, 2026
 
 [Issue 14](https://github.com/mukhzir/contract-room/issues/14) replaces synchronous lock waits during requests with up to ten asynchronous retries of BEGIN IMMEDIATE. One local caller may wait. Other writes can receive 503 with Retry-After. Once acquired, the transaction still checks the original review tag. A competing decision invalidates the stale write. The internal decision method now returns a promise. There is no schema change or static inspector update.

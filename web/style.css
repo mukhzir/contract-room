@@ -138,3 +138,9 @@ dialog .actions,.auth button{margin-top:18px}
   .session{font-size:12px;gap:6px}#logout{padding-left:6px;font-size:12px}
   .warning{margin:0}#findings .warning{flex:1 0 90%}.code{font-size:12px}
 }
+#draft{padding:18px;margin:18px 0;border-left:4px solid var(--green)}
+#draft p,#draft details{margin-top:8px}
+#draft summary{cursor:pointer;font-weight:600}
+#draft .actions{margin-top:14px;justify-content:flex-start}
+#original{font:14px/1.45 var(--mono);margin-top:10px}
+#copied:empty{display:none}

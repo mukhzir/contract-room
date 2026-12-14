@@ -17,7 +17,8 @@
 5. Completed [required string query checks](docs/architecture.md#how-does-the-engine-prove-a-query-break) with encoded requests and independent replay across 729 contract pairs. The public sample still has 66 operations with unsupported declarations.
 6. Completed the [full review benchmark](docs/review-reads.md) and bounded response reuse. An independent SQLite writer can invalidate a cached decision without changing the revision number.
 7. Completed [bounded SQLite lock acquisition](docs/sqlite-locks.md) with a second writer, conditional updates and explicit recovery after contention.
-8. [Preserve drafts during recovery](https://github.com/mukhzir/contract-room/issues/16). Reconcile stale or uncertain saves in the shared browser without replaying a decision.
+8. Completed [draft recovery](https://github.com/mukhzir/contract-room/issues/16) with explicit reuse and event checks after a lost response.
+9. [Reject malformed contract files](https://github.com/mukhzir/contract-room/issues/18) across the CLI, initial room seed and browser file picker.
 
 ## Later release decisions
 

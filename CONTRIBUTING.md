@@ -25,6 +25,6 @@ npm run offline
 npm run browser
 ```
 
-Set OFFLINE to Contract-Room.html before running the browser check to include the standalone build. Set CHROME_PATH to select an existing Chrome executable. Set CAPTURE=1 to refresh both screenshots only when intentionally changing the UI. Browser tests use temporary services on random loopback ports. The container smoke script is for an isolated fresh CI database only.
+Set OFFLINE to Contract-Room.html before running the browser check to include the standalone build. Set CHROME_PATH to select an existing Chrome executable. Set CAPTURE_DRAFT=1 to capture the shared recovery panel. Set CAPTURE=1 to refresh both screenshots only when intentionally changing the UI. Browser tests use temporary services on random loopback ports. The container smoke script is for an isolated fresh CI database only.
 
 Keep the README, API contract, engineering record and changelog consistent with behavior. Describe any AI assistance in the pull request. New runtime dependencies should address a concrete limitation and include a maintenance plan.
