@@ -27,8 +27,8 @@
       "pathWithoutOperations": 1
     },
     "operationBlockers": {
-      "parameters": 67,
       "extension": 66,
+      "parameters": 66,
       "unsupportedResponseStatus": 64,
       "security": 58,
       "nonliteralPath": 47,
@@ -324,8 +324,8 @@
         "servers"
       ],
       "operationBlockers": {
-        "parameters": 10,
         "security": 10,
+        "parameters": 9,
         "nonliteralPath": 8,
         "otherKeyword": 8,
         "response.errorStatus": 8,

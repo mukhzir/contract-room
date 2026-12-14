@@ -12,14 +12,16 @@ import baseline from '../examples/baseline.json' with {type:'json'};
 import consumers from '../examples/consumers.json' with {type:'json'};
 import proposal from '../examples/proposal.json' with {type:'json'};
 import compatible from '../examples/compatible.json' with {type:'json'};
+import orders from '../examples/orders.json' with {type:'json'};
+import regional from '../examples/orders-regional.json' with {type:'json'};
 
 const secret = () => randomBytes(32).toString('base64url');
 const writer = secret(), reader = secret();
 const approval = {kind:'approved',note:'OK'};
 
-async function setup(t,makeComparator) {
+async function setup(t,makeComparator,seed=()=>({baseline,proposal,consumers})) {
   const log = [];
-  const store = openStore(':memory:',()=>({baseline,proposal,consumers}),makeComparator);
+  const store = openStore(':memory:',seed,makeComparator);
   const server = apiServer(store,{auth:credentials(writer,reader),log:line=>log.push(JSON.parse(line))});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -58,6 +60,29 @@ test('server enforces identity, roles, conditions, cache validation and decision
   const metrics = await (await call(reader,'GET',null,undefined,'/api/metrics')).json();
   assert.ok(metrics.conflicts >= 3);
   assert.ok(log.every(l => l.id && !JSON.stringify(l).includes(reader) && !JSON.stringify(l).includes(writer)));
+});
+
+test('query requirements and ambiguous removals block approval, duplicate names preserve the head',async t=>{
+  const {call} = await setup(t,undefined,()=>({baseline:orders,proposal:orders,consumers:[]}));
+  const head = (await call(reader)).headers.get('etag');
+  const duplicate = structuredClone(regional);
+  const params = duplicate.paths['/orders'].get.parameters;
+  params.push(params[0]);
+  assert.equal((await call(writer,'PUT',head,{spec:duplicate})).status,422);
+  const submitted = await call(writer,'PUT',head,{spec:regional});
+  assert.equal(submitted.status,200);
+  const tag = submitted.headers.get('etag');
+  const {current} = await submitted.json();
+  assert.equal(current.report.findings[0].requestLine,'GET /orders?team+id=example');
+  assert.equal((await call(reader,'POST',tag,approval)).status,409);
+  const removed = structuredClone(orders);
+  removed.paths['/orders'].parameters.pop();
+  const unsure = await call(writer,'PUT',tag,{spec:removed});
+  assert.equal((await unsure.json()).current.report.status,'unknown');
+  const next = unsure.headers.get('etag');
+  assert.equal((await call(reader,'POST',next,approval)).status,409);
+  const fixed = await call(writer,'PUT',next,{spec:orders});
+  assert.equal((await call(reader,'POST',fixed.headers.get('etag'),approval)).status,200);
 });
 
 test('bounds untrusted input and rejects malformed JSON, even in a streamed upload', async t => {

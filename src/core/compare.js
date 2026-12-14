@@ -16,6 +16,16 @@ function sample(schema) {
 
 const pointer = parts => parts.map(k => '/' + escapePart(k)).join('');
 
+// Omitting every optional key witnesses every new requirement. Serialize
+// names separately so a delimiter in a name cannot inject a second parameter.
+function requestLine(operation, query) {
+  const pairs = new URLSearchParams();
+  for (const [name, required] of query) {
+    if (required) pairs.append(name, 'example');
+  }
+  return pairs.size ? operation + '?' + pairs : operation;
+}
+
 // Seek a value allowed by source and forbidden by target. A request travels
 // old -> new; the response flows in the opposite direction. Each recursive
 // frame lifts a child's witness into a valid instance of its parent.
@@ -105,7 +115,18 @@ export function analyze(baseline, candidate, consumers = []) {
   report.candidateOperations = next.size;
   const full = Symbol('report limit');
   let bytes = 0;
+  function unspecified(operation, reason) {
+    report.reason ??= reason;
+    report.at ??= operation;
+    if (report.status === 'clear') report.status = 'unknown';
+  }
   function add(issue) {
+    if (issue.side !== 'response') {
+      const query = old.get(issue.operation).query;
+      if (query.size || next.get(issue.operation)?.query.size) {
+        issue.requestLine = requestLine(issue.operation, query);
+      }
+    }
     issue.failedChecks = failedChecks(issue,consumers);
     const size = JSON.stringify(issue).length;
     requireInput(size <= 250000, 'Counterexample exceeds the report limit.');
@@ -127,12 +148,23 @@ export function analyze(baseline, candidate, consumers = []) {
           before: 'available', after: 'removed'});
         continue;
       }
+      for (const name of before.query.keys()) {
+        if (!after.query.has(name)) {
+          unspecified(operation, 'Acceptance of removed query parameter ' + JSON.stringify(name) + ' is unspecified.');
+          break;
+        }
+      }
+      for (const [parameter, required] of after.query) {
+        if (required && !before.query.get(parameter)) {
+          add({...base, side: 'request', rule: 'queryRequired', parameter, pointer: '',
+            example: before.request ? sample(before.request) : null,
+            before: before.query.has(parameter) ? 'optional' : 'undeclared', after: 'required'});
+        }
+      }
       if (!!before.request !== !!after.request) {
         // Removing the body contract leaves acceptance unspecified.
         if (!after.request) {
-          report.reason = 'Request body acceptance is unspecified for ' + operation;
-          report.at = operation;
-          if (report.status === 'clear') report.status = 'unknown';
+          unspecified(operation, 'Request body acceptance is unspecified.');
         } else {
           add({...base, side: 'request', rule: 'body', pointer: '', example: null, before: 'absent', after: 'required'});
         }

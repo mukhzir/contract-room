@@ -45,7 +45,7 @@ test('counts all eight methods, shared parameters and several blockers once per 
   const get = response(string);
   const mixed = doc({
     '/ready':{get,head:get,trace:get,options:get},
-    '/teams/{id}':{parameters:[],post:{parameters:[],security:[],requestBody:json(string),
+    '/teams/{id}':{parameters:[{name:'id',in:'path',required:true,schema:string}],post:{parameters:[],security:[],requestBody:json(string),
       responses:{200:json(string),201:json(string),400:{},500:{},default:{}}},put:get,patch:get,delete:get},
     'x-example':{get}
   });
@@ -132,7 +132,7 @@ test('CLI aggregates deterministic reports and only reveals route pointers on re
   assert.match(files[0].sha256,/^[a-f0-9]{64}$/);
   assert.equal(run('examples/baseline.json').status,0);
   assert.deepEqual(JSON.parse(run('--details',file).stdout).files[0].locations,[
-    {pointer:'/paths/~1orders~1~0hidden/get',blockers:['nonliteralPath','parameters']}
+    {pointer:'/paths/~1orders~1~0hidden/get',blockers:['nonliteralPath']}
   ]);
 });
 

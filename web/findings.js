@@ -11,13 +11,15 @@ let state, selected = 0, filter = 'all';
 const ruleName = issue => ({
   required:issue.side === 'response' ? 'Required field lost' : 'New required field',
   type:'Type changed', extra:'Unexpected field', constrained:'Value restricted',
-  removed:'Operation removed', body:'Body required', status:'New status code'
+  removed:'Operation removed', body:'Body required', status:'New status code',
+  queryRequired:'Required query parameter'
 })[issue.rule];
 
 // Stored reports from the original 200-only compiler have no status field.
 const responseCode = finding => finding.responseStatus ?? 200;
 
 function describe(f) {
+  if (f.rule === 'queryRequired') return 'The existing request can omit this query parameter. The proposal requires it.';
   if (f.rule === 'status') return 'The proposal can return HTTP ' + f.responseStatus +
     '. A client that handles only the baseline status can reject this response even if the JSON matches.';
   if (f.rule === 'removed') return 'This operation exists in the baseline and is missing from the proposal.';
@@ -49,7 +51,7 @@ function renderStatus() {
   const status = $('#status');
   const text = report.status === 'breaking' ?
     affected + ' of ' + state.consumers.length + ' clients use flagged operations' :
-    report.status === 'clear' ? 'Within the supported JSON contract' : 'Approval blocked';
+    report.status === 'clear' ? 'Within the supported contract' : 'Approval blocked';
   status.replaceChildren(node('strong',report.status,label),node('span','',text),
     node('span','opcount',report.operations + ' baseline operation' + (report.operations === 1 ? '' : 's')));
 }
@@ -71,7 +73,8 @@ function renderDetail(f,index,length) {
   });
   paging.append(node('span','',(index+1) + ' of ' + length),...controls);
   top.append(endpoint(f.operation),paging);
-  const heading = f.rule === 'status' ? 'HTTP ' + f.responseStatus :
+  const heading = f.rule === 'queryRequired' ? 'Query ' + JSON.stringify(f.parameter) :
+    f.rule === 'status' ? 'HTTP ' + f.responseStatus :
     f.pointer || (f.side === 'operation' ? 'Operation' : 'Body');
   const path = node('h2','field',heading);
   const change = node('div','change');
@@ -108,7 +111,9 @@ function renderDetail(f,index,length) {
     else row.append(document.createTextNode(line));
     pre.append(row);
   }
-  example.append(bar,pre);
+  example.append(bar);
+  if (f.requestLine) example.append(node('pre','request-line',f.requestLine));
+  example.append(pre);
   const clients = node('section','clients');
   clients.append(node('h3','','Clients using this route'));
   for (const name of f.consumers) {
@@ -145,7 +150,8 @@ function renderFindings() {
     const row = node('div','finding-label');
     const side = f.side === 'response' ? 'Response ' + responseCode(f) : f.side;
     row.append(node('span','',ruleName(f)),node('small','',side));
-    const label = f.rule === 'status' ? 'HTTP ' + f.responseStatus : f.pointer || f.operation;
+    const label = f.rule === 'queryRequired' ? JSON.stringify(f.parameter) :
+      f.rule === 'status' ? 'HTTP ' + f.responseStatus : f.pointer || f.operation;
     b.append(row,node('code','',label),node('span','route',f.operation));
     b.onclick = () => {
       selected = i;

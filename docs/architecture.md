@@ -8,6 +8,14 @@ For example, changing a response from number to integer narrows the range to a s
 
 The tests check 40 × 40 schema pairs against a separate finite value interpreter. Every generated example in that experiment must be accepted by the source and rejected by the target. Every observed violation must lead to a blocking report. This is a regression technique with a finite domain, not a general proof.
 
+### How does the engine prove a query break?
+
+Suppose a client always sends a team ID and sometimes sends a region. A server that starts requiring a region rejects the request with just the team ID. For an unconstrained string, the value cannot change this outcome. One request containing exactly the old mandatory keys demonstrates every newly mandatory key that was previously optional or absent. The engine constructs the encoded request only when it emits a finding. It never takes sample values from the supplied documents.
+
+The compiler validates each list before merging by name. Only query parameters are admitted, so the location part of the [OpenAPI identity](https://spec.openapis.org/oas/v3.0.3.html#path-item-object) is constant. An operation override copies the path map and replaces the matching entry. Comparing two effective maps takes a linear number of lookups. If a name disappears, there is no declared policy for extra keys. Reporting uncertainty avoids guessing how a server treats them.
+
+The [query replay test](../tests/query.test.js) independently builds all eight subsets of three keys. It derives the allowed sends for each of 27 contracts and compares all 729 ordered pairs, then decodes each generated request without the production serializer. Every example must be valid for the old contract and omit the specific newly required key. The [HTTP test](../tests/http.test.js) verifies the decision rules across the worker and database boundary.
+
 ### Why compare responses separately?
 
 A response consists of its HTTP status and JSON value. For every status the proposal allows, look up the matching baseline schema. If the code is absent, generate an example for that code immediately. Otherwise, search for a proposed body the original schema would reject. A removed alternative only narrows the possible responses. A client check binds to one status so a valid 201 body cannot trigger an unrelated 200 check. The analysis says nothing about how often a particular outcome occurs.
