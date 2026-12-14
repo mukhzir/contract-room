@@ -7,6 +7,7 @@ import {Invalid, parse, Unsupported} from './core/input.js';
 
 const fingerprint = value => createHash('sha256').update(value).digest();
 const maxBytes = 1024 * 1024;
+const maxSnapshotBytes = 1024 * 1024;
 const resources = new Map([
   ['/', ['index.html','text/html']],
   ['/app.js', ['app.js','text/javascript']],
@@ -55,7 +56,36 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
   if (!demo && !auth) throw new Error('Authentication required.');
   const assets = new Map([...resources].map(([path,[file,type]]) =>
     [path, {body: readFileSync(new URL('../web/' + file,import.meta.url)), type}]));
-  const counters = {requests:0, errors:0, conflicts:0, comparisonUnavailable:0, started:new Date().toISOString()};
+  const reviewCache = {hits:0,misses:0,oversized:0,bytes:0};
+  const counters = {requests:0, errors:0, conflicts:0, comparisonUnavailable:0, reviewCache, started:new Date().toISOString()};
+  // One room per server. Only the response bytes are shared across authorized
+  // readers. Recheck the committed event even when the revision ID is identical.
+  let snapshot;
+  function readReview(known) {
+    if (snapshot && snapshot.etag === store.currentTag()) {
+      if (known === snapshot.etag) return {etag:known};
+      reviewCache.hits++;
+      return snapshot;
+    }
+    snapshot = undefined;
+    reviewCache.bytes = 0;
+    // Another writer can commit after the check. Use state()'s own tag.
+    const result = store.state(known);
+    if (result.data) reviewCache.misses++;
+    return result;
+  }
+  function encodeReview({etag,data}) {
+    const body = Buffer.from(JSON.stringify(data));
+    if (body.length <= maxSnapshotBytes) {
+      snapshot = {etag,body};
+      reviewCache.bytes = body.length;
+    } else {
+      snapshot = undefined;
+      reviewCache.bytes = 0;
+      reviewCache.oversized++;
+    }
+    return body;
+  }
   const server = createServer({requestTimeout:15000, headersTimeout:10000, maxHeaderSize:8192}, async (req,res) => {
     const started = performance.now();
     const id = randomUUID();
@@ -76,7 +106,7 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
     function send(status, data) {
       res.statusCode = status;
       res.setHeader('Content-Type','application/json; charset=utf-8');
-      res.end(data === undefined ? undefined : JSON.stringify(data));
+      res.end(Buffer.isBuffer(data) ? data : JSON.stringify(data));
     }
     try {
       if (demo && (!['127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
@@ -124,14 +154,16 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
         throw new Conflict(405,'Unsupported method.');
       }
       let result;
-      if (get) result = store.state(headers['if-none-match']);
+      if (get) result = readReview(headers['if-none-match']);
       else {
         const text = await readBody(req);
         const tag = headers['if-match'];
         result = method === 'PUT' ? await store.submit(tag,text,role) : store.decide(tag,parse(text),role);
       }
       res.setHeader('ETag',result.etag);
-      return send(result.data ? 200 : 304,result.data);
+      // Writes reach here only after COMMIT. Never cache a pending comparison.
+      const body = result.body ?? (result.data && encodeReview(result));
+      return send(body ? 200 : 304,body);
     } catch (error) {
       if (!req.complete) res.setHeader('Connection','close');
       if (error instanceof ComparisonUnavailable) {

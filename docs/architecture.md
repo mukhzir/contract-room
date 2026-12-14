@@ -66,6 +66,14 @@ Every mutation changes the event sequence, including a decision about the same r
 
 Partial unique indexes permit one submission and at most one terminal decision per revision. Append-only triggers protect history against accidental edits through SQLite. They cannot protect against a database administrator. The history query scans the primary key backwards and returns 30 rows. Document digests use SHA-256 of the parsed, reserialized representation with member order preserved. They are neither digital signatures nor canonical semantic hashes.
 
+## How can a review be reused safely?
+
+The HTTP server retains at most one UTF-8 buffer for the current review, capped at 1 MiB. A successful GET or a committed write can populate it. Larger bodies evict the old entry and are sent normally. This bounds retained response data. Active sockets, temporary serialization buffers and SQLite have separate costs.
+
+Authentication runs first. Both roles currently receive identical review data. Every reuse checks the database identity and latest committed event sequence through the room's ETag. An approval changes that sequence without changing the revision ID. A lookup that matches the cached tag can serve a coherent snapshot as of that lookup, even if a writer commits immediately afterward. An exact client tag returns 304. On a miss the server uses the tag from the newly loaded history, since a writer may have committed between the check and reload.
+
+Each request gets its own headers and request ID. Clients still receive `Cache-Control: no-store`. Writes recheck their precondition in SQLite and never consult cached bytes to authorize a decision. A future role-specific view would require separate entries or disabling reuse. See the [workload and trade-offs](review-reads.md).
+
 ## Why a single service?
 
 ES modules share the same business logic between a CLI, Node and a browser. SQLite on local disk avoids another service and supports independent writers through a short critical section. Fixed-interval conditional reads simplify reconnects and preserve the user's view. They still cost a request every 2.5 seconds per visible tab. The [mixed workload](mixed-workload.md) justified a single worker. The service checks the role and tag before sending the decoded PUT body to the worker. Its context contains the frozen baseline and consumers. SQLite stays on the main thread. A failed or timed-out worker rejects its job and a later request recreates it after exit. No job is retried automatically. Large responses and synchronous SQLite calls can still delay other requests. Multi-host writers would justify PostgreSQL and new isolation tests.

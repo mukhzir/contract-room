@@ -1,0 +1,346 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "parallelism": 9,
+  "warmups": 5,
+  "rounds": 40,
+  "readers": 3,
+  "offsetMs": 2,
+  "baseline": "5557e3b765729abdcaa10cb351d5b646c25d62d5",
+  "trials": [
+    {
+      "trial": "uncached-a",
+      "runs": [
+        {
+          "operations": 10,
+          "minBodyBytes": 5412,
+          "maxBodyBytes": 8091,
+          "previousTagReads": 72,
+          "full": {
+            "count": 120,
+            "p50ms": 13.794,
+            "p95ms": 40.991
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 5.234,
+            "p95ms": 17.302
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 5.14,
+            "p95ms": 18.376
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 21.287,
+            "p95ms": 63.529
+          },
+          "peakRSSKiB": 70084,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 1.14,
+            "p95ms": 5.93
+          },
+          "snapshotLoads": 160,
+          "snapshotTotalMs": 99.315,
+          "statuses": {
+            "GET 304": 40,
+            "GET 200": 160,
+            "PUT 200": 40
+          }
+        },
+        {
+          "operations": 1000,
+          "minBodyBytes": 423108,
+          "maxBodyBytes": 425787,
+          "previousTagReads": 120,
+          "full": {
+            "count": 120,
+            "p50ms": 65.163,
+            "p95ms": 142.738
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 5.657,
+            "p95ms": 18.145
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 20.323,
+            "p95ms": 60.612
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 159.745,
+            "p95ms": 351.719
+          },
+          "peakRSSKiB": 286644,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 21.51,
+            "p95ms": 51.29
+          },
+          "snapshotLoads": 160,
+          "snapshotTotalMs": 2028.61,
+          "statuses": {
+            "GET 304": 40,
+            "GET 200": 160,
+            "PUT 200": 40
+          }
+        }
+      ]
+    },
+    {
+      "trial": "cached-a",
+      "runs": [
+        {
+          "operations": 10,
+          "minBodyBytes": 5412,
+          "maxBodyBytes": 8091,
+          "previousTagReads": 66,
+          "full": {
+            "count": 120,
+            "p50ms": 8.319,
+            "p95ms": 29.958
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 3.332,
+            "p95ms": 9.64
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 3.444,
+            "p95ms": 18.13
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 13.096,
+            "p95ms": 43.258
+          },
+          "peakRSSKiB": 70604,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 0.29,
+            "p95ms": 3.22
+          },
+          "snapshotLoads": 0,
+          "snapshotTotalMs": 0,
+          "statuses": {
+            "GET 304": 40,
+            "GET 200": 160,
+            "PUT 200": 40
+          }
+        },
+        {
+          "operations": 1000,
+          "minBodyBytes": 423108,
+          "maxBodyBytes": 425787,
+          "previousTagReads": 117,
+          "full": {
+            "count": 120,
+            "p50ms": 28.026,
+            "p95ms": 118.245
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 7.285,
+            "p95ms": 26.242
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 12.621,
+            "p95ms": 37.8
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 214.907,
+            "p95ms": 367.168
+          },
+          "peakRSSKiB": 271116,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 1.07,
+            "p95ms": 14.23
+          },
+          "snapshotLoads": 0,
+          "snapshotTotalMs": 0,
+          "statuses": {
+            "GET 304": 40,
+            "GET 200": 160,
+            "PUT 200": 40
+          }
+        }
+      ]
+    },
+    {
+      "trial": "cached-b",
+      "runs": [
+        {
+          "operations": 10,
+          "minBodyBytes": 5518,
+          "maxBodyBytes": 8091,
+          "previousTagReads": 79,
+          "full": {
+            "count": 120,
+            "p50ms": 13.83,
+            "p95ms": 44.212
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 4.179,
+            "p95ms": 19.124
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 7.584,
+            "p95ms": 23.909
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 22.587,
+            "p95ms": 78.189
+          },
+          "peakRSSKiB": 67912,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 0.42,
+            "p95ms": 8.24
+          },
+          "snapshotLoads": 0,
+          "snapshotTotalMs": 0,
+          "statuses": {
+            "GET 304": 40,
+            "PUT 200": 40,
+            "GET 200": 160
+          }
+        },
+        {
+          "operations": 1000,
+          "minBodyBytes": 423108,
+          "maxBodyBytes": 425787,
+          "previousTagReads": 120,
+          "full": {
+            "count": 120,
+            "p50ms": 15.19,
+            "p95ms": 53.838
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 5.761,
+            "p95ms": 14.79
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 5.196,
+            "p95ms": 26.42
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 160.832,
+            "p95ms": 308.806
+          },
+          "peakRSSKiB": 292848,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 0.49,
+            "p95ms": 7.61
+          },
+          "snapshotLoads": 0,
+          "snapshotTotalMs": 0,
+          "statuses": {
+            "GET 304": 40,
+            "GET 200": 160,
+            "PUT 200": 40
+          }
+        }
+      ]
+    },
+    {
+      "trial": "uncached-b",
+      "runs": [
+        {
+          "operations": 10,
+          "minBodyBytes": 5518,
+          "maxBodyBytes": 8091,
+          "previousTagReads": 85,
+          "full": {
+            "count": 120,
+            "p50ms": 15.959,
+            "p95ms": 50.931
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 5.803,
+            "p95ms": 14.968
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 6.655,
+            "p95ms": 17.096
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 28.005,
+            "p95ms": 66.385
+          },
+          "peakRSSKiB": 71112,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 1.4,
+            "p95ms": 8.46
+          },
+          "snapshotLoads": 160,
+          "snapshotTotalMs": 120.873,
+          "statuses": {
+            "GET 304": 40,
+            "PUT 200": 40,
+            "GET 200": 160
+          }
+        },
+        {
+          "operations": 1000,
+          "minBodyBytes": 423108,
+          "maxBodyBytes": 425787,
+          "previousTagReads": 120,
+          "full": {
+            "count": 120,
+            "p50ms": 56.608,
+            "p95ms": 148.025
+          },
+          "unchanged": {
+            "count": 40,
+            "p50ms": 3.667,
+            "p95ms": 16.058
+          },
+          "refresh": {
+            "count": 40,
+            "p50ms": 15.199,
+            "p95ms": 39.24
+          },
+          "put": {
+            "count": 40,
+            "p50ms": 144.098,
+            "p95ms": 287.927
+          },
+          "peakRSSKiB": 289360,
+          "fullGetServer": {
+            "count": 160,
+            "p50ms": 16.89,
+            "p95ms": 51.61
+          },
+          "snapshotLoads": 160,
+          "snapshotTotalMs": 1696.639,
+          "statuses": {
+            "GET 304": 40,
+            "GET 200": 160,
+            "PUT 200": 40
+          }
+        }
+      ]
+    }
+  ]
+}

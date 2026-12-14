@@ -5,6 +5,9 @@ import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {Worker} from 'node:worker_threads';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createComparator} from '../src/comparator.js';
 import {openStore} from '../src/db/store.js';
 import {apiServer,credentials} from '../src/http.js';
@@ -19,9 +22,9 @@ const secret = () => randomBytes(32).toString('base64url');
 const writer = secret(), reader = secret();
 const approval = {kind:'approved',note:'OK'};
 
-async function setup(t,makeComparator,seed=()=>({baseline,proposal,consumers})) {
+async function setup(t,makeComparator,seed=()=>({baseline,proposal,consumers}),path=':memory:') {
   const log = [];
-  const store = openStore(':memory:',seed,makeComparator);
+  const store = openStore(path,seed,makeComparator);
   const server = apiServer(store,{auth:credentials(writer,reader),log:line=>log.push(JSON.parse(line))});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -33,7 +36,7 @@ async function setup(t,makeComparator,seed=()=>({baseline,proposal,consumers})) 
   const call = (key, method='GET', tag, body, path='/api/review',extra={}) =>
     fetch(url + path,{method,headers:{Authorization:'Bearer ' + key,'Content-Type':'application/json',
       ...(tag ? {'If-Match':tag} : {}),...extra},body:typeof body === 'string' ? body : JSON.stringify(body)});
-  return {call,url,log};
+  return {call,url,log,store};
 }
 
 test('server enforces identity, roles, conditions, cache validation and decision policy', async t => {
@@ -154,3 +157,132 @@ test('busy comparison leaves reads and decisions available and cannot commit ove
     assert.equal(next.status,200);
     assert.equal((await next.json()).current.id,2);
   });
+
+const cacheStats = async call => (await (await call(reader,'GET',null,undefined,'/api/metrics')).json()).reviewCache;
+const conditional = (call,tag) => call(reader,'GET',null,undefined,'/api/review',{'If-None-Match':tag});
+
+async function sharedRoom(t,makeComparator) {
+  const dir = mkdtempSync(join(tmpdir(),'review-reads-'));
+  const file = join(dir,'room.db');
+  const room = await setup(t,makeComparator,()=>({baseline,proposal:compatible,consumers}),file);
+  const peer = openStore(file);
+  t.after(()=>{
+    peer.close();
+    rmSync(dir,{recursive:true,force:true});
+  });
+  return {...room,peer};
+}
+
+test('a warm review still authenticates each request and keeps per-request headers separate',async t=>{
+  const {call} = await setup(t);
+  const first = await call(reader);
+  const tag = first.headers.get('etag');
+  const body = await first.text();
+  assert.equal((await call('bad')).status,401);
+  assert.equal((await call('bad','GET',null,undefined,'/api/review',{'If-None-Match':tag})).status,401);
+  assert.equal((await conditional(call,tag)).status,304);
+  const hit = await call(writer);
+  assert.equal(hit.headers.get('etag'),tag);
+  assert.notEqual(hit.headers.get('x-request-id'),first.headers.get('x-request-id'));
+  assert.equal(hit.headers.get('cache-control'),'no-store');
+  assert.equal(await hit.text(),body);
+  assert.deepEqual(await cacheStats(call),{hits:1,misses:1,oversized:0,bytes:Buffer.byteLength(body)});
+  assert.equal((await call(reader,'POST',tag,approval)).status,409);
+  assert.equal(await (await call(reader)).text(),body);
+  assert.equal((await cacheStats(call)).hits,2);
+});
+
+test('external decisions invalidate the same revision and external submissions replace its report',async t=>{
+  const {call,peer} = await sharedRoom(t);
+  const first = await call(reader);
+  const tag = first.headers.get('etag');
+  const original = await first.json();
+  const approved = peer.decide(tag,approval,'reviewer');
+  const changed = await conditional(call,tag);
+  assert.equal(changed.status,200);
+  assert.equal(changed.headers.get('etag'),approved.etag);
+  assert.deepEqual(await changed.json(),JSON.parse(JSON.stringify(approved.data)));
+  assert.equal(approved.data.current.id,original.current.id);
+  assert.equal((await conditional(call,approved.etag)).status,304);
+  const next = await peer.submit(approved.etag,JSON.stringify({spec:proposal}),'publisher');
+  const fresh = await call(reader);
+  assert.equal(fresh.headers.get('etag'),next.etag);
+  assert.equal(await fresh.text(),JSON.stringify(next.data));
+  assert.equal(next.data.current.report.status,'breaking');
+  assert.equal((await call(reader,'POST',approved.etag,approval)).status,412);
+  assert.equal((await call(reader,'POST',next.etag,approval)).status,409);
+  assert.equal(await (await call(writer)).text(),JSON.stringify(next.data));
+  assert.equal((await cacheStats(call)).misses,3);
+});
+
+test('a commit between tag lookup and reload cannot label new bytes with an older tag',async t=>{
+  const {call,peer,store} = await sharedRoom(t);
+  const tag = (await call(reader)).headers.get('etag');
+  const submitted = await peer.submit(tag,JSON.stringify({spec:baseline}),'publisher');
+  const getTag = store.currentTag;
+  let decision;
+  store.currentTag = () => {
+    const observed = getTag();
+    store.currentTag = getTag;
+    decision = peer.decide(observed,approval,'reviewer');
+    return observed;
+  };
+  const response = await conditional(call,tag);
+  assert.equal(response.status,200);
+  assert.notEqual(submitted.etag,decision.etag);
+  assert.equal(response.headers.get('etag'),decision.etag);
+  assert.equal(await response.text(),JSON.stringify(decision.data));
+  assert.equal((await conditional(call,decision.etag)).status,304);
+  assert.equal(await (await conditional(call,submitted.etag)).text(),JSON.stringify(decision.data));
+});
+
+test('an external approval wins while a publisher compares against the warm head', {timeout:15000},async t=>{
+  const gate = new Int32Array(new SharedArrayBuffer(4));
+  const started = Promise.withResolvers();
+  const {call,peer} = await sharedRoom(t,context=>createComparator(context,{
+    spawn(data) {
+      const worker = new Worker(new URL('./held-worker.js',import.meta.url),{workerData:{...data,gate}});
+      started.resolve();
+      return worker;
+    }
+  }));
+  const tag = (await call(reader)).headers.get('etag');
+  const pending = call(writer,'PUT',tag,{spec:proposal});
+  let approved;
+  try {
+    await started.promise;
+    approved = peer.decide(tag,approval,'reviewer');
+    const fresh = await conditional(call,tag);
+    assert.equal(fresh.headers.get('etag'),approved.etag);
+    assert.equal(await fresh.text(),JSON.stringify(approved.data));
+  } finally {
+    Atomics.store(gate,0,1);
+    Atomics.notify(gate,0);
+  }
+  assert.equal((await pending).status,412);
+  const final = await call(reader);
+  assert.equal(final.headers.get('etag'),approved.etag);
+  assert.equal(await final.text(),JSON.stringify(approved.data));
+  assert.equal((await cacheStats(call)).hits,1);
+});
+
+test('oversized UTF-8 responses evict the previous snapshot and remain readable',async t=>{
+  const base = {...baseline,info:{...baseline.info,title:'界'.repeat(100000)}};
+  const {call} = await setup(t,undefined,()=>({baseline:base,proposal,consumers}));
+  const first = await call(reader);
+  await first.arrayBuffer();
+  assert.ok((await cacheStats(call)).bytes > 0);
+  const spec = {...compatible,info:{...compatible.info,title:'界'.repeat(280000)}};
+  const updated = await call(writer,'PUT',first.headers.get('etag'),{spec});
+  assert.equal(updated.status,200);
+  const text = await updated.text();
+  assert.ok(text.length < 1048576 && Buffer.byteLength(text) > 1048576);
+  const tag = updated.headers.get('etag');
+  assert.equal((await conditional(call,tag)).status,304);
+  assert.equal(await (await call(reader)).text(),text);
+  assert.deepEqual(await cacheStats(call),{hits:0,misses:2,oversized:2,bytes:0});
+  const small = await call(writer,'PUT',tag,{spec:compatible});
+  assert.equal(small.status,200);
+  assert.equal(await (await call(reader)).text(),await small.text());
+  assert.equal((await cacheStats(call)).hits,1);
+});

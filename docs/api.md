@@ -13,10 +13,12 @@ Except for health and static assets, send `Authorization: Bearer <role key>` in 
 | GET | /api/review | Title, baseline version, clients, current revision, latest 30 events in descending order, decision. An exact If-None-Match returns 304 while current |
 | GET | /api/revisions/1 | Immutable id, parent, digest, spec and report for a numbered revision |
 | GET | /api/baseline | Original OpenAPI document |
-| GET | /api/metrics | Process start time and totals for requests, errors, conflicts and unavailable comparisons (comparisonUnavailable) |
+| GET | /api/metrics | Process start time and totals for requests, errors, conflicts and unavailable comparisons (comparisonUnavailable), plus reviewCache counters |
 | GET | /api/compatible | Local demo example only |
 | PUT | /api/review | Publisher supplies {"spec":document} with If-Match |
 | POST | /api/review | Reviewer supplies {"kind":"approved","note":""} or {"kind":"changes_requested","note":"Retain ETA"} with If-Match |
+
+The authenticated metrics response includes `reviewCache`. The fields `hits` and `misses` count full review GETs that reused or rebuilt the response. HTTP 304 responses count toward neither. The `oversized` counter includes GET and write responses too large to retain. The `bytes` gauge reports the retained UTF-8 body size, up to 1,048,576 bytes. Metrics are local to the process and reset on restart.
 
 A revision starts submitted. Either terminal decision closes it. Requesting changes requires a nonblank note. A new submission starts a new review against the original baseline. Broken and unknown reports cannot be approved. The application supports one exact current tag, without wildcard or multi-tag preconditions.
 
