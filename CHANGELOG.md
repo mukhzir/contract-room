@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Restore an offline SQLite snapshot into a fresh directory with new review tags. Keep the backup, review history and revision digests intact.
+
 ## 0.1.0 release candidate · 2026-12-14
 
 - Compare supported OpenAPI 3.0 JSON contracts through a CLI, offline inspector and private HTTP service.
