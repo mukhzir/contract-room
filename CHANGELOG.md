@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject malformed UTF-8 before comparing contracts, seeding a database or replacing a draft from a file. Both CLIs and room initialization now use the same bounded file reader.
+
 - Keep review notes and proposals in the tab while loading the latest review. Check uncertain saves against activity, block duplicate retries after a match and require fresh approval for a different revision. A service rejection on a busy write now includes `writeRejected: true` in the 503 body.
 
 - Keep review reads and health probes responsive during [SQLite write contention](docs/sqlite-locks.md). Add bounded lock retries, a databaseBusy counter and retry guidance. Store callers must now await decisions.

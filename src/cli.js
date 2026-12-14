@@ -1,11 +1,8 @@
-import {readFileSync, statSync} from 'node:fs';
+import {readJSON} from './files.js';
 import {analyze} from './core/compare.js';
-import {parse, requireInput} from './core/input.js';
+import {requireInput} from './core/input.js';
 
-function read(file) {
-  requireInput(statSync(file).size <= 1048576, 'File exceeds 1 MiB.');
-  return parse(readFileSync(file, 'utf8'));
-}
+const read = file => readJSON(file).doc;
 
 try {
   const args = process.argv.slice(2);

@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · Strict file decoding · December 14, 2026
+
+[Issue 18](https://github.com/mukhzir/contract-room/issues/18) reproduced a false clear verdict by replacing the first byte of each trackingId name with 0xfe in one copy of the baseline and 0xff in another. The CLI now exits 2 with no report. The shared file reader uses the audit's bounded read and fatal UTF-8 decoder. A rejected file import leaves the editor unchanged. Invalid first seeds roll back, and corrected inputs can initialize the same database. Existing stored documents are unchanged.
+
+Node 24.24.0 passed 74 tests locally with 98.23% line and 94.68% branch coverage in src. Lint, the offline build, Chromium 149 and replay of the ten pinned files passed. OpenAI Codex reproduced the defect, wrote the fix and tests and updated these records.
+
+Next, [support explicit no-content responses](https://github.com/mukhzir/contract-room/issues/20). The sample has nine 204 declarations. Seven have only a description, while two also declare headers. Other blockers remain.
+
 ## 0.2 in progress · Draft recovery · December 14, 2026
 
 [Issue 16](https://github.com/mukhzir/contract-room/issues/16) adds tab-local draft recovery, explicit reuse and a [check against recent activity](docs/architecture.md#recovering-a-draft). Busy write rejections carry an explicit marker. No database migration or new runtime dependency is required. Shared roles and the 30-event window limit what can be inferred after a lost response. Recovery belongs to the private service and local demo.

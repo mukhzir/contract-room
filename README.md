@@ -36,6 +36,8 @@ For a comparison without a server, run `npm run offline` and open `Contract-Room
 
 ## Use in a build
 
+Save each input as UTF-8 JSON up to 1 MiB. Invalid bytes stop comparison with exit 2. Check the exit code before using the output as a build gate.
+
 ```sh
 node src/cli.js examples/baseline.json examples/compatible.json examples/consumers.json
 node src/cli.js examples/baseline.json examples/proposal.json examples/consumers.json

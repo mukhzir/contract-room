@@ -23,6 +23,10 @@ For a container, prepare the same file, then run `docker compose up --build --wa
 
 Keep HOST, PORT and DATABASE at their image defaults inside Compose. To use a different seed in Docker, bind a directory containing the three validated JSON files read-only at /app/examples on first start. Existing databases retain their baseline. A new baseline requires a fresh database and retention of the previous one. Do not store secrets in either specification. Use synthetic examples when sharing a review.
 
+### If a seed fails to load
+
+Check each of `baseline.json`, `proposal.json` and `consumers.json` for valid UTF-8 JSON and the 1 MiB file limit. Two distinct malformed byte sequences can otherwise decode to the same field name. A failed first seed rolls back initialization. Correct the file and restart against the same database. A room that is already initialized keeps its stored documents. This update cannot recover bytes previously replaced during import.
+
 ## Operating boundaries
 
 This release targets a private single-host service. Keep public network access disabled. A shared installation needs a TLS reverse proxy with request throttling, an access policy, and local disk with restricted permissions. Role keys do not identify individual people. Use organizational identity before extending access beyond a trusted team. Never publish the persistent API as a static site.

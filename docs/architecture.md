@@ -26,6 +26,7 @@ The [independent interpreter](../tests/core.test.js) assigns either no schema or
 
 | Module | Responsibility |
 | --- | --- |
+| src/files.js | Read a bounded regular file through one descriptor, strictly decode UTF-8 and retain the exact bytes for audit hashing |
 | src/core/input.js | Detect duplicate JSON members, validate the supported subset, resolve local references and verify client declarations |
 | src/core/compare.js | Compare schemas, construct witnesses, evaluate client assertions and bound reports |
 | src/proposal.js, comparator.js, compare-worker.js | Parse a proposal, run the comparison in one reusable worker and return the serialized document and report together |
