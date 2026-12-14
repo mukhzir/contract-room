@@ -1,5 +1,25 @@
 # Engineering record
 
+## 0.2 in progress · String query parameters · December 14, 2026
+
+[Issue 10](https://github.com/mukhzir/contract-room/issues/10) adds [query comparison](docs/api.md#query-parameters) to the core, CLI, review room and offline inspector. The [order search](README.md#what-if-a-filter-becomes-mandatory) demonstrates a new requirement against an inherited parameter. An uncertain removal blocks approval. The SQLite schema stays at version 1 and existing reports remain immutable.
+
+Local Linux x64 with Node 24.24.0. All 54 tests passed. Coverage across instrumented source files measured 97.43% of lines and 92.55% of branches. Independent replay checked 729 ordered query contract pairs. The HTTP test exercised malformed submissions, disputed approvals and recovery. The offline build succeeded. The browser and container checks run in CI. OpenAI Codex implemented and tested this change and wrote the documentation. No personal implementation is attributed to the maintainer.
+
+The [public audit](docs/openapi-audit.md#effect-of-supporting-string-queries) still finds 0 of 88 isolated operations supported. A corrected empty list explains the entire drop from 67 to 66 parameter blockers. There is no measured gain in full public operation coverage.
+
+### Query performance
+
+Run `node bench/run.js --query`. The [raw samples](bench/query.json) include 10 warmups followed by 50 measured comparisons at each size. Each route inherits a required team ID and an optional region. The final GET overrides the region to make it mandatory. Each timed call parses two in-memory documents, compiles both and compares them. The benchmark verifies the encoded request after stopping the timer.
+
+| Operations | Median ms | p95 ms |
+| ---: | ---: | ---: |
+| 10 | 1.17 | 7.45 |
+| 100 | 13.42 | 34.17 |
+| 1,000 | 54.59 | 205.72 |
+
+The wide spread on this shared host limits comparisons. These measurements exclude HTTP, disk, authentication and scheduling a worker. Next, [measure full review reads under concurrent submissions](https://github.com/mukhzir/contract-room/issues/12). The earlier workload mostly returned 304 to polling clients.
+
 ## 0.2 in progress · HTTP 201 responses · December 14, 2026
 
 [Issue 8](https://github.com/mukhzir/contract-room/issues/8) adds a response schema per status, status-specific field checks and a [receipt example](README.md#can-the-same-json-break-a-client). The default check still targets 200. Existing reports remain immutable. A local upgrade check reopened a database created by 2bd1231, preserved the original tag and decision, then approved a second revision without rewriting the first.

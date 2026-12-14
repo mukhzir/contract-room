@@ -84,6 +84,7 @@ article{padding:26px 32px 33px;min-width:0}
 .copy{border:0;background:transparent;padding:3px 4px;color:var(--green);font-size:12.5px}
 pre{white-space:pre-wrap;overflow:auto;background:#152b32;color:#e7eff3;border-radius:9px;font-size:13.5px;line-height:1.6;max-height:460px;padding:16px}
 .code{padding:13px 0;color:#ffdeac;max-height:340px}
+.request-line{margin-bottom:6px;color:#a6f1d7;max-height:160px}
 .code div{padding:0 10px 0 39px;position:relative}
 .code .line{position:absolute;left:6px;width:20px;text-align:right;user-select:none;color:#93aab0}
 .highlight{background:#3e3c38;box-shadow:inset 3px 0 #ffc089}

@@ -84,6 +84,18 @@ async function main() {
       assert.equal(await page.textContent('.example h3'),'Proposed HTTP 201 response');
       assert.ok(await page.isHidden('#approve'));
       assert.equal(await page.locator('.failed').count(),0);
+      const query = structuredClone(seed().baseline);
+      query.paths['/tracking'].get.parameters = [
+        {name:'<em>region</em>',in:'query',required:true,schema:{type:'string'}}
+      ];
+      await page.click('#publish');
+      await page.fill('#spec',JSON.stringify(query));
+      await page.click('#editor .primary');
+      await page.waitForSelector('.request-line');
+      assert.equal(await page.textContent('.field'),'Query "<em>region</em>"');
+      assert.equal(await page.locator('.field em').count(),0);
+      assert.equal(await page.textContent('.request-line'),'GET /tracking');
+      assert.ok(await page.isHidden('#approve'));
       console.log('Demo, responsive layout, note escaping, revision history and approval passed.');
     });
     await run(false, async (url,writer,reader) => {
@@ -146,9 +158,18 @@ async function main() {
       await p.waitForSelector('.failed');
       assert.equal(await p.textContent('.failed'),'Expected string, got integer');
       assert.equal(await p.textContent('.example h3'),'Proposed HTTP 201 response');
+      await p.click('#publish');
+      await p.click('#query');
+      await p.click('#editor .primary');
+      await p.waitForSelector('.request-line');
+      assert.equal(await p.textContent('.finding-label span'),'Required query parameter');
+      assert.equal(await p.textContent('.field'),'Query "region"');
+      assert.equal(await p.textContent('.request-line'),'GET /orders?team+id=example');
+      assert.equal(await p.locator('.example .copy').count(),0);
+      await checkWidths(p);
       await p.click('#reset');
       assert.equal(await p.textContent('.example h3'),'Proposed HTTP 200 response');
-      console.log('Offline comparison, new status and status-specific checks passed.');
+      console.log('Offline comparison, status-specific checks and encoded query example passed.');
     }
     assert.deepEqual(faults,[]);
   } finally { await browser.close(); }

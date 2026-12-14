@@ -58,6 +58,42 @@ const primitives = ['string', 'boolean', 'integer', 'number'];
 export const responseCodes = Object.freeze(['200','201']);
 const verbs = ['get', 'put', 'post', 'patch', 'delete'];
 
+// A scalar form value has the same representation for either explode setting.
+// Only query is supported, so the name alone identifies a parameter here.
+export function queryParameters(scope, at, inherited = new Map()) {
+  if (!Object.hasOwn(scope, 'parameters')) return inherited;
+  const entries = scope.parameters;
+  requireInput(Array.isArray(entries) && entries.length <= 100, 'Expected up to 100 parameters at ' + at);
+  const names = new Set();
+  const result = new Map(inherited);
+  for (const [index, param] of entries.entries()) {
+    const where = at + '/parameters/' + index;
+    keys(param, ['name','in','description','required','example','schema','style','explode',
+      'allowEmptyValue','allowReserved','deprecated'], where);
+    supported(param.in === 'query', where + '/in', 'Only query parameters are supported.');
+    const {name} = param;
+    requireInput(typeof name === 'string' && name.length > 0 && name.length <= 100 &&
+      !/[\p{Cc}\p{Cs}]/u.test(name), 'Invalid query parameter name at ' + where);
+    requireInput(!names.has(name), 'Duplicate query parameter at ' + where);
+    names.add(name);
+    for (const flag of ['required','explode','allowEmptyValue','allowReserved','deprecated']) {
+      requireInput(!Object.hasOwn(param, flag) || typeof param[flag] === 'boolean',
+        'Expected a boolean at ' + where + '/' + flag);
+    }
+    supported(!Object.hasOwn(param, 'style') || param.style === 'form', where + '/style',
+      'Only form-style query parameters are supported.');
+    for (const flag of ['allowEmptyValue','allowReserved']) {
+      supported(!param[flag], where + '/' + flag, 'Unsupported query option: ' + flag);
+    }
+    keys(param.schema, ['type', ...metadata], where + '/schema');
+    supported(param.schema.type === 'string', where + '/schema/type', 'Expected a plain string query parameter.');
+    // An override replaces the whole declaration, including default required=false.
+    result.set(name, param.required === true);
+  }
+  requireInput(result.size <= 100, 'Too many inherited query parameters at ' + at);
+  return result;
+}
+
 // Compile only the supported wire contract. Bound expansion as well as input
 // size: a tiny DAG of local references can otherwise expand exponentially.
 export function compile(doc) {
@@ -123,10 +159,13 @@ export function compile(doc) {
   for (const [path, entry] of Object.entries(doc.paths)) {
     const at = '/paths/' + escapePart(path);
     supported(/^\/[a-zA-Z0-9._/-]*$/.test(path) && path.length <= 160, at, 'Expected a literal API path.');
-    keys(entry, verbs, at);
+    keys(entry, [...verbs, 'parameters'], at);
+    const inherited = queryParameters(entry, at);
     for (const [verb, op] of Object.entries(entry)) {
+      if (verb === 'parameters') continue;
       const where = at + '/' + verb;
-      keys(op, ['summary', 'description', 'operationId', 'requestBody', 'responses', 'tags'], where);
+      keys(op, ['summary', 'description', 'operationId', 'requestBody', 'responses', 'tags', 'parameters'], where);
+      const query = queryParameters(op, where, inherited);
       keys(op.responses, responseCodes, where + '/responses');
       const responses = new Map();
       for (const [code,body] of Object.entries(op.responses)) {
@@ -134,7 +173,7 @@ export function compile(doc) {
       }
       requireInput(responses.size > 0,'Expected at least one JSON response at ' + where);
       const request = Object.hasOwn(op, 'requestBody') ? jsonBody(op.requestBody, where + '/requestBody', true) : null;
-      operations.set(verb.toUpperCase() + ' ' + path, {request, responses});
+      operations.set(verb.toUpperCase() + ' ' + path, {request, responses, query});
     }
   }
   requireInput(operations.size > 0 && operations.size <= 1000, 'Expected 1 to 1000 operations.');

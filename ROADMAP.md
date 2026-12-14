@@ -14,7 +14,8 @@
 2. Completed [offline recovery](docs/operations.md#offline-recovery-drill). A restored room has a fresh identity even when the event sequence is reused.
 3. Completed the [public coverage audit](docs/openapi-audit.md). All 88 sampled operations still have at least one blocker.
 4. Completed [explicit JSON 201 comparisons](docs/architecture.md#why-compare-responses-separately) with status-specific checks and an updated audit.
-5. [Compare required string query parameters](https://github.com/mukhzir/contract-room/issues/10). Define the wire representation and independently replay a request that the proposal would reject.
+5. Completed [required string query checks](docs/architecture.md#how-does-the-engine-prove-a-query-break) with encoded requests and independent replay across 729 contract pairs. The public sample still has 66 operations with unsupported declarations.
+6. [Measure full review reads during submissions](https://github.com/mukhzir/contract-room/issues/12). Check snapshot consistency across processes and bound memory use before optimizing the read path.
 
 ## Later release decisions
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Detect newly required string query parameters and show an encoded old request in the CLI, shared review and offline inspector. [Try the order search](README.md#what-if-a-filter-becomes-mandatory). A removed declaration still blocks approval.
+- Count only unsupported parameter lists in the operation audit. The [sample replay](docs/openapi-audit.md#effect-of-supporting-string-queries) corrects one empty list.
+
 - Compare explicit JSON 200 and 201 responses separately. Display the response status with each example and scope client checks to one status. Try the [receipt example](README.md#can-the-same-json-break-a-client).
 - Update the [offline audit](docs/openapi-audit.md#effect-of-supporting-http-201) to inspect both bodies and rename two status diagnostics.
 

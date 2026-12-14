@@ -1,7 +1,7 @@
-import {compile, escapePart, Invalid, isMap, requireInput, responseCodes, Unsupported} from '../core/input.js';
+import {compile, escapePart, Invalid, isMap, queryParameters, requireInput, responseCodes, Unsupported} from '../core/input.js';
 
 const methods = ['get','put','post','patch','delete','head','options','trace'];
-const standard = ['summary','description','operationId','tags','responses','requestBody'];
+const standard = ['summary','description','operationId','tags','responses','requestBody','parameters'];
 const schemaFields = ['title','description','example','type','items','properties','required','additionalProperties'];
 
 // Only the production compiler decides acceptance. The inventory below can
@@ -158,8 +158,14 @@ export function auditDocument(doc,{details=false}={}) {
       const found = new Set();
       if (!/^\/[a-zA-Z0-9._/-]*$/.test(path) || path.length > 160) found.add('nonliteralPath');
       if (['head','options','trace'].includes(method)) found.add('method');
-      features(shared,[],found);
+      features(shared,['parameters'],found);
       features(op,standard,found);
+      try {
+        queryParameters(op,method,queryParameters(shared,path));
+      } catch (error) {
+        if (!(error instanceof Invalid || error instanceof Unsupported)) throw error;
+        found.add('parameters');
+      }
       inspectBodies(op,schemas,found);
       if (!found.size) found.add('otherCompilerRejection');
       for (const key of found) increment(blockers,key);
