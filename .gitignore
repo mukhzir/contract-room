@@ -9,3 +9,5 @@ coverage/
 test-results/
 *.bundle
 *.zip
+Contract-Room.html
+site/

@@ -4,14 +4,20 @@
   "description": "Reproduce breaking API changes and review immutable proposals.",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.14.0" },
+  "engines": {
+    "node": ">=24.14.0"
+  },
   "scripts": {
     "start": "node src/main.js",
     "demo": "node src/main.js --demo",
     "check": "node src/cli.js",
     "test": "node --test tests/*.test.js",
     "browser": "node tests/browser.cjs",
-    "bench": "node bench/run.js"
+    "bench": "node bench/run.js",
+    "lint": "node tools/check.js",
+    "format": "node tools/check.js --write",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" tests/*.test.js",
+    "offline": "node tools/offline.js"
   },
   "license": "MIT"
 }
