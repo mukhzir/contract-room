@@ -40,7 +40,21 @@
           <button id="publish" class="primary"><span aria-hidden="true">＋</span> New revision</button>
         </div>
       </div>
-      <div id="stale" hidden role="alert">A newer review is available. Your view is frozen until you refresh. <button id="refresh">Load latest</button></div>
+      <div id="stale" hidden role="alert"><span id="reason">A newer review is available.</span> <button id="refresh">Load latest</button></div>
+      <section id="draft" hidden class="panel" aria-labelledby="draftTitle">
+        <h2 id="draftTitle" tabindex="-1"></h2>
+        <p id="outcome" role="status"></p>
+        <details>
+          <summary>Show original draft</summary>
+          <textarea id="original" readonly rows="5" autocomplete="off" aria-label="Original draft"></textarea>
+        </details>
+        <div class="actions">
+          <button id="copy">Copy draft</button>
+          <button id="discard">Discard draft</button>
+          <button id="reuse" class="primary" hidden></button>
+        </div>
+        <p role="status" id="copied"></p>
+      </section>
       <div id="status"></div>
       <div id="review" class="panel split">
         <aside>
@@ -65,24 +79,24 @@
     </section>
     <noscript>Enable JavaScript to use the review workspace.</noscript>
   </main>
-  <dialog id="edit">
+  <dialog id="edit" aria-labelledby="editTitle">
     <form id="editor">
-      <h2>New revision</h2>
+      <h2 id="editTitle">New revision</h2>
       <p>Paste an OpenAPI 3.0 JSON document or choose a local file. Each revision is compared with the original baseline.</p>
       <div class="tools"><input type="file" accept=".json" id="file" aria-label="Open local document"><button type="button" id="fix">Load compatible example</button></div>
       <label for="spec">Proposed API</label>
-      <textarea id="spec" required spellcheck="false" rows="15"></textarea>
+      <textarea autocomplete="off" id="spec" required spellcheck="false" rows="15"></textarea>
       <p role="alert"></p>
-      <div class="actions"><button type="button" data-close>Cancel</button><button class="primary">Submit revision</button></div>
+      <div class="actions"><button type="button" data-close>Cancel</button><button type="button" data-load hidden>Load latest and keep draft</button><button class="primary">Submit revision</button></div>
     </form>
   </dialog>
-  <dialog id="reply">
+  <dialog id="reply" aria-labelledby="decisionTitle">
     <form id="decision">
       <h2 id="decisionTitle"></h2>
       <label for="note">Review note</label>
-      <textarea rows="5" maxlength="500" id="note"></textarea>
+      <textarea autocomplete="off" rows="5" maxlength="500" id="note"></textarea>
       <p role="alert"></p>
-      <div class="actions"><button type="button" data-close>Cancel</button><button class="primary" id="confirm">Confirm</button></div>
+      <div class="actions"><button type="button" data-close>Cancel</button><button type="button" data-load hidden>Load latest and keep draft</button><button class="primary" id="confirm">Confirm</button></div>
     </form>
   </dialog>
   <dialog id="snapshot">

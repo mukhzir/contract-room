@@ -36,6 +36,10 @@ Errors return an error string. Expect 401 for missing credentials, 403 for a dif
 
 Only one PUT comparison can run per room process. A second current submission, worker failure or 10-second comparison timeout returns 503 with `Retry-After: 1` and increments `comparisonUnavailable`. These failures write no revision. Wait at least one second, refresh the review and reconcile changes before resubmitting. Reads and decisions remain available during comparison. If the tag changes before commit, the original submission returns 412. Reread before retrying an uncertain write. Use X-Request-Id to correlate logs.
 
+## Recovering a save
+
+A 412 rejects the original condition. A busy PUT or POST that the service rejected returns 503 with `writeRejected: true`. Treat a lost response, timeout or an intermediary 503 without that field as an unknown outcome. Use a full GET of the review before another write. See [draft recovery](architecture.md#recovering-a-draft) for the event check. A shared role cannot establish authorship.
+
 ## SQLite contention
 
 One writer per room process can wait for SQLite. During contention a competing mutation can receive 503 without queuing. If the write lock stays held through the bounded retries, the waiting mutation also receives 503. These responses include `Retry-After: 1` and increment `databaseBusy`. The counter also includes other SQLite busy responses. Comparison worker failures have a separate `comparisonUnavailable` counter.

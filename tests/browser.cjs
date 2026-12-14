@@ -109,7 +109,7 @@ async function main() {
       const [a,b] = await Promise.all([login(writer),login(reader)]);
       assert.ok(await a.isHidden('#changes') && await b.isHidden('#publish'));
       await b.click('#changes');
-      await b.fill('#note','keep my draft');
+      await b.fill('#note','Please keep the delivery ETA for the iOS tracker.');
       await a.click('#publish');
       await a.setInputFiles('#file',path.resolve('examples/compatible.json'));
       await a.waitForFunction(()=>document.querySelector('#spec').value.includes('timezone'));
@@ -118,14 +118,30 @@ async function main() {
       await b.waitForSelector('#stale',{state:'visible'});
       await b.click('#confirm');
       await b.waitForSelector('#reply [role=alert]:has-text("review changed")');
-      assert.equal(await b.inputValue('#note'),'keep my draft');
+      assert.equal(await b.inputValue('#note'),'Please keep the delivery ETA for the iOS tracker.');
+      assert.ok(await b.isDisabled('#confirm'));
+      await b.waitForSelector('#reply [data-load]:focus');
+      await b.keyboard.press('Enter');
+      await b.waitForSelector('#reuse');
+      assert.equal(await b.inputValue('#original'),'Please keep the delivery ETA for the iOS tracker.');
+      assert.match(await b.textContent('#draftTitle'),/Revision 1 .*Revision 2/);
+      assert.ok(await b.isDisabled('#approve'));
+      if (process.env.CAPTURE_DRAFT) {
+        await b.click('#draft summary');
+        await b.screenshot({path:'docs/draft-recovery.png',fullPage:true});
+      }
+      await checkWidths(b);
+      await b.click('#reuse');
+      assert.equal(await b.inputValue('#note'),'Please keep the delivery ETA for the iOS tracker.');
+      assert.match(await b.textContent('#decisionTitle'),/Request changes to Revision 2/);
       await b.click('#reply [data-close]');
-      await b.click('#refresh');
       await b.click('#approve');
+      assert.equal(await b.inputValue('#note'),'');
       await b.click('#confirm');
       await b.waitForSelector('#revision:has-text("Approved")');
       console.log('Independent browser sessions, update detection, stale rejection and recovery passed.');
     });
+    await run(false,require('./recovery.cjs')(pageAt,checkWidths));
     if (process.env.OFFLINE) {
       const p = await pageAt(pathToFileURL(path.resolve(process.env.OFFLINE)).href);
       await p.waitForSelector('.field');

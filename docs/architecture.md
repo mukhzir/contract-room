@@ -33,8 +33,18 @@ The [independent interpreter](../tests/core.test.js) assigns either no schema or
 | src/cli.js | Read bounded files and convey build outcomes using stdout and exit codes |
 | src/db/schema.sql, store.js | Initialize version 1, serialize writes and preserve original evidence |
 | src/http.js, main.js | Authenticate roles, enforce transport limits, serve assets, manage lifecycle and log request outcomes |
-| web/app.js, findings.js | Coordinate browser state, display client evidence and preserve drafts on conflict |
+| web/app.js, recovery.js, findings.js | Coordinate browser state, display client evidence and preserve drafts on conflict |
 | web/offline.html, offline.js, tools/offline.js | Package the same comparator and findings view for an offline local document |
+
+## Recovering a draft
+
+An editor pins the original revision, event sequence and tag. The browser freezes the submitted text while saving. Escape keeps the draft in the tab when no request is pending. The recovery panel lets the user inspect the current review, documents and activity alongside the original text. An unsuccessful refresh keeps the draft available. No mutation is sent by refresh or reuse.
+
+A timeout can happen after commit. Since a write must match the head inside its transaction, only the event immediately following the original sequence could represent that save. The browser checks that event in the most recent 30. A decision must match revision, kind and trimmed note. A proposal must match the next revision, parent and serialized JSON after parsing. For an older submission, the browser fetches that immutable revision. A match suppresses reuse. Multiple people can share the same role, so it cannot identify who wrote it.
+
+An unchanged tag can still have a request in flight. An intentional retry uses the same condition so only one write can win. If activity has rolled out of the window the result stays uncertain and the user can only copy or discard the text. A restored database requires a reload. A changed tag invalidates approval consent, even when the new report is clear. A request for changes may reuse its note on an open revision. Reusing a full proposal never merges another publisher's edits.
+
+[Browser tests](../tests/recovery.cjs) interrupt replies after the server commits, then check the activity through a separate HTTP read. [SQLite tests](../tests/recovery.test.js) cover competing events and missing history.
 
 ## Consistency boundary
 

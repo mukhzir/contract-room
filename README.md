@@ -28,7 +28,9 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173). Demo mode uses a temporary databas
 2. Select **Request**. The existing shipment request omits the newly required region.
 3. Request changes and add a note. Open **Activity** to inspect the original revision.
 4. Choose **New revision → Load compatible example → Submit revision**. Review the documents and approve. The original decision remains on revision 1.
-5. Repeat with two tabs. Leave a review open while the other tab submits a change. The stale decision fails, and the draft remains visible.
+5. To try [draft recovery](docs/draft-recovery.png), open the submitted revision in two tabs before deciding. Start a change request in one tab and submit a different revision in the other. Confirm the stale note and choose **Load latest and keep draft**. Compare the revisions in **Activity**, then copy, discard or reuse the note. Reuse opens an editor and requires a new confirmation.
+
+Drafts live in the current tab. Reloading the page or signing out clears them. If a reply is lost, [check the recorded event](docs/architecture.md#recovering-a-draft) before sending another request.
 
 For a comparison without a server, run `npm run offline` and open `Contract-Room.html`. Paste both contracts and a client list or use `[]`. The offline version uses the same engine, runs in memory and has no shared approval history.
 

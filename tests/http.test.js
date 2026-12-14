@@ -136,6 +136,7 @@ test('busy comparison leaves reads and decisions available and cannot commit ove
       await started.promise;
       const busy = await call(writer,'PUT',tag,body);
       assert.equal(busy.status,503);
+      assert.equal((await busy.json()).writeRejected,true);
       assert.equal(busy.headers.get('retry-after'),'1');
       assert.equal((await call(reader,'PUT',tag,body)).status,403);
       assert.equal((await call(reader,'GET',null,undefined,'/api/review',{'If-None-Match':tag})).status,304);
@@ -364,7 +365,9 @@ for (const method of ['PUT','POST']) {
     assert.deepEqual(delays,[10,20,40,80,100,100,100,100,100,100]);
     assert.equal(result.status,503);
     assert.equal(result.headers.get('retry-after'),'1');
-    assert.equal((await result.json()).id,result.headers.get('x-request-id'));
+    const failure = await result.json();
+    assert.equal(failure.id,result.headers.get('x-request-id'));
+    assert.equal(failure.writeRejected,true);
     assert.equal(peer.currentTag(),tag);
     assert.equal(await (await call(reader)).text(),initial);
     assert.throws(()=>peer.revision(2),{status:404});
