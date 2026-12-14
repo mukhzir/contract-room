@@ -50,7 +50,7 @@ jobs:
         if: always()
         run: if test -e .env; then docker compose down --volumes; fi
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_demo
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_demo)
         with:
           path: site
 
@@ -77,7 +77,8 @@ jobs:
           docker push "$image:$GITHUB_REF_NAME"
 
   pages:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_demo && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_demo)
+    concurrency: contract-room-pages
     needs: verify
     runs-on: ubuntu-latest
     permissions:

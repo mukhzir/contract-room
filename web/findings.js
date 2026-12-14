@@ -11,10 +11,15 @@ let state, selected = 0, filter = 'all';
 const ruleName = issue => ({
   required:issue.side === 'response' ? 'Required field lost' : 'New required field',
   type:'Type changed', extra:'Unexpected field', constrained:'Value restricted',
-  removed:'Operation removed', body:'Body required'
+  removed:'Operation removed', body:'Body required', status:'New status code'
 })[issue.rule];
 
+// Stored reports from the original 200-only compiler have no status field.
+const responseCode = finding => finding.responseStatus ?? 200;
+
 function describe(f) {
+  if (f.rule === 'status') return 'The proposal can return HTTP ' + f.responseStatus +
+    '. A client that handles only the baseline status can reject this response even if the JSON matches.';
   if (f.rule === 'removed') return 'This operation exists in the baseline and is missing from the proposal.';
   if (f.rule === 'body') return 'An existing client can send a request without a body. The proposal requires one.';
   if (f.rule === 'required') return f.side === 'response'
@@ -66,7 +71,9 @@ function renderDetail(f,index,length) {
   });
   paging.append(node('span','',(index+1) + ' of ' + length),...controls);
   top.append(endpoint(f.operation),paging);
-  const path = node('h2','field',f.pointer || (f.side === 'operation' ? 'Operation' : 'Body'));
+  const heading = f.rule === 'status' ? 'HTTP ' + f.responseStatus :
+    f.pointer || (f.side === 'operation' ? 'Operation' : 'Body');
+  const path = node('h2','field',heading);
   const change = node('div','change');
   for (const [label,value] of [['Baseline',f.before],['Proposal',f.after]]) {
     const box = node('div','value');
@@ -76,7 +83,7 @@ function renderDetail(f,index,length) {
   change.insertBefore(node('span','to','→'),change.lastChild);
   const example = node('section','example');
   const bar = node('div','row');
-  bar.append(node('h3','',f.side === 'response' ? 'Proposed response' : 'Existing request'));
+  bar.append(node('h3','',f.side === 'response' ? 'Proposed HTTP ' + responseCode(f) + ' response' : 'Existing request'));
   const body = f.example === null ? '(no body)' : pretty(f.example);
   if (f.example !== null) {
     const copy = node('button','copy','Copy JSON');
@@ -136,8 +143,10 @@ function renderFindings() {
     const b = node('button','finding');
     b.setAttribute('aria-pressed',String(selected === i));
     const row = node('div','finding-label');
-    row.append(node('span','',ruleName(f)),node('small','',f.side));
-    b.append(row,node('code','',f.pointer || f.operation),node('span','route',f.operation));
+    const side = f.side === 'response' ? 'Response ' + responseCode(f) : f.side;
+    row.append(node('span','',ruleName(f)),node('small','',side));
+    const label = f.rule === 'status' ? 'HTTP ' + f.responseStatus : f.pointer || f.operation;
+    b.append(row,node('code','',label),node('span','route',f.operation));
     b.onclick = () => {
       selected = i;
       renderFindings();

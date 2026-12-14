@@ -27,13 +27,17 @@
       </div>
     </div>
     <!-- FINDINGS -->
-    <footer><span>OpenAPI 3.0 · JSON bodies · HTTP 200</span><span>Runs locally. Start the server for shared reviews and approvals.</span></footer>
+    <footer><span>OpenAPI 3.0 · JSON bodies · HTTP 200 / 201</span><span>Runs locally. Start the server for shared reviews and approvals.</span></footer>
   </main>
   <dialog id="edit">
     <form id="editor">
       <h2>Compare contracts</h2>
       <p>Paste two OpenAPI 3.0 JSON documents. For your own API, set the client list to [] or declare clients that use your baseline operations. Each input is limited to 1 MiB.</p>
-      <div class="offline-tools"><button type="button" id="fix">Load compatible example</button><button type="button" id="broken">Load breaking example</button></div>
+      <div class="offline-tools">
+        <button type="button" id="fix">Load compatible example</button>
+        <button type="button" id="broken">Load breaking example</button>
+        <button type="button" id="created">Load HTTP 201 example</button>
+      </div>
       <div class="document-grid">
         <div><label for="base">Baseline</label><textarea id="base" required rows="13" spellcheck="false"></textarea></div>
         <div><label for="spec">Proposal</label><textarea id="spec" required rows="13" spellcheck="false"></textarea></div>

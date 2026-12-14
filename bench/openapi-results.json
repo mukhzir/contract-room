@@ -27,28 +27,28 @@
       "pathWithoutOperations": 1
     },
     "operationBlockers": {
-      "non200Responses": 70,
       "parameters": 67,
       "extension": 66,
+      "unsupportedResponseStatus": 64,
       "security": 58,
       "nonliteralPath": 47,
+      "schema.format": 46,
       "response.errorStatus": 43,
-      "schema.format": 42,
-      "otherKeyword": 39,
+      "otherKeyword": 40,
       "otherMedia": 39,
-      "schema.type": 33,
+      "schema.otherKeyword": 36,
+      "schema.type": 35,
       "schema.default": 32,
-      "response.otherSuccess": 31,
-      "schema.otherKeyword": 31,
+      "schema.pattern": 30,
       "servers": 28,
       "optionalRequest": 27,
       "schema.composition": 25,
-      "schema.pattern": 25,
+      "schema.nullable": 25,
       "missingJson": 23,
+      "schema.enum": 23,
       "response.default": 22,
-      "schema.enum": 22,
-      "missing200": 20,
-      "schema.nullable": 19,
+      "response.otherSuccess": 15,
+      "missingSupportedStatus": 11,
       "referenceSiblings": 6
     }
   },
@@ -67,10 +67,10 @@
       ],
       "operationBlockers": {
         "extension": 1,
-        "non200Responses": 1,
         "otherMedia": 1,
         "response.errorStatus": 1,
-        "schema.default": 1
+        "schema.default": 1,
+        "unsupportedResponseStatus": 1
       }
     },
     {
@@ -89,17 +89,17 @@
       ],
       "operationBlockers": {
         "extension": 15,
-        "non200Responses": 15,
         "otherMedia": 15,
         "response.errorStatus": 15,
         "schema.default": 15,
+        "unsupportedResponseStatus": 15,
         "parameters": 14,
         "schema.composition": 14,
         "schema.type": 14,
         "nonliteralPath": 12,
         "missingJson": 7,
-        "response.otherSuccess": 6,
         "optionalRequest": 2,
+        "response.otherSuccess": 2,
         "schema.format": 2
       }
     },
@@ -119,18 +119,18 @@
       ],
       "operationBlockers": {
         "extension": 12,
-        "non200Responses": 12,
         "otherMedia": 12,
         "response.errorStatus": 12,
         "schema.default": 12,
+        "unsupportedResponseStatus": 12,
         "parameters": 11,
         "schema.composition": 11,
         "schema.type": 11,
         "nonliteralPath": 9,
         "schema.format": 8,
         "missingJson": 5,
-        "response.otherSuccess": 4,
-        "optionalRequest": 2
+        "optionalRequest": 2,
+        "response.otherSuccess": 2
       }
     },
     {
@@ -146,9 +146,9 @@
         "security"
       ],
       "operationBlockers": {
-        "non200Responses": 1,
         "response.errorStatus": 1,
-        "schema.default": 1
+        "schema.default": 1,
+        "unsupportedResponseStatus": 1
       }
     },
     {
@@ -175,12 +175,12 @@
         "servers"
       ],
       "operationBlockers": {
-        "non200Responses": 4,
         "parameters": 4,
         "response.default": 4,
         "response.errorStatus": 4,
         "schema.enum": 4,
         "security": 4,
+        "unsupportedResponseStatus": 4,
         "extension": 3,
         "referenceSiblings": 3,
         "schema.format": 3,
@@ -189,9 +189,9 @@
         "nonliteralPath": 2,
         "optionalRequest": 2,
         "otherKeyword": 2,
-        "response.otherSuccess": 2,
         "schema.default": 2,
-        "missing200": 1,
+        "missingSupportedStatus": 1,
+        "response.otherSuccess": 1,
         "schema.type": 1
       }
     },
@@ -214,18 +214,18 @@
         "servers"
       ],
       "operationBlockers": {
-        "non200Responses": 16,
         "response.default": 16,
+        "unsupportedResponseStatus": 16,
         "security": 15,
-        "schema.otherKeyword": 13,
+        "schema.otherKeyword": 14,
         "parameters": 10,
-        "schema.enum": 9,
+        "schema.enum": 10,
         "nonliteralPath": 8,
         "schema.format": 8,
-        "missing200": 6,
-        "response.otherSuccess": 6,
-        "schema.pattern": 6,
+        "schema.pattern": 7,
         "optionalRequest": 5,
+        "missingSupportedStatus": 4,
+        "response.otherSuccess": 4,
         "otherKeyword": 3,
         "extension": 1,
         "schema.type": 1
@@ -250,7 +250,6 @@
         "servers"
       ],
       "operationBlockers": {
-        "non200Responses": 2,
         "parameters": 2,
         "referenceSiblings": 2,
         "response.default": 2,
@@ -258,6 +257,7 @@
         "schema.otherKeyword": 2,
         "schema.pattern": 2,
         "security": 2,
+        "unsupportedResponseStatus": 2,
         "extension": 1,
         "response.errorStatus": 1,
         "schema.default": 1,
@@ -289,19 +289,19 @@
         "otherKeyword": 23,
         "security": 23,
         "servers": 23,
-        "schema.nullable": 13,
+        "schema.nullable": 19,
+        "schema.pattern": 14,
         "optionalRequest": 12,
         "parameters": 12,
+        "schema.otherKeyword": 12,
         "missingJson": 11,
-        "non200Responses": 11,
         "otherMedia": 11,
-        "missing200": 10,
-        "response.otherSuccess": 10,
-        "schema.pattern": 10,
-        "schema.format": 8,
-        "schema.otherKeyword": 8,
+        "schema.format": 11,
         "nonliteralPath": 6,
-        "schema.type": 2,
+        "unsupportedResponseStatus": 5,
+        "missingSupportedStatus": 4,
+        "response.otherSuccess": 4,
+        "schema.type": 4,
         "response.errorStatus": 1,
         "schema.enum": 1
       }
@@ -326,16 +326,16 @@
       "operationBlockers": {
         "parameters": 10,
         "security": 10,
-        "non200Responses": 8,
         "nonliteralPath": 8,
+        "otherKeyword": 8,
         "response.errorStatus": 8,
-        "otherKeyword": 7,
-        "schema.format": 7,
+        "schema.format": 8,
+        "unsupportedResponseStatus": 8,
         "extension": 6,
         "schema.enum": 5,
         "optionalRequest": 4,
-        "missing200": 3,
-        "response.otherSuccess": 3,
+        "missingSupportedStatus": 2,
+        "response.otherSuccess": 2,
         "schema.nullable": 2,
         "schema.type": 2,
         "referenceSiblings": 1,

@@ -1,7 +1,7 @@
-function load(proposal) {
-  $('#base').value = pretty(examples.baseline);
+function load(proposal,baseline=examples.baseline,consumers=examples.consumers) {
+  $('#base').value = pretty(baseline);
   $('#spec').value = pretty(proposal);
-  $('#consumers').value = JSON.stringify(examples.consumers);
+  $('#consumers').value = JSON.stringify(consumers);
 }
 
 function read(selector) {
@@ -24,6 +24,7 @@ function compare() {
 $('#publish').onclick = () => $('#edit').showModal();
 $('#cancel').onclick = () => $('#edit').close();
 $('#fix').onclick = () => load(examples.compatible);
+$('#created').onclick = () => load(examples['receipt-created'],examples.receipt,[]);
 $('#broken').onclick = () => load(examples.proposal);
 $('#editor').onsubmit = e => {
   e.preventDefault();

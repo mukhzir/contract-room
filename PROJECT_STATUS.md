@@ -1,12 +1,18 @@
 # Engineering record
 
+## 0.2 in progress · HTTP 201 responses · December 14, 2026
+
+[Issue 8](https://github.com/mukhzir/contract-room/issues/8) adds a response schema per status, status-specific field checks and a [receipt example](README.md#can-the-same-json-break-a-client). The default check still targets 200. Existing reports remain immutable. A local upgrade check reopened a database created by 2bd1231, preserved the original tag and decision, then approved a second revision without rewriting the first.
+
+Local Linux x64 with Node 24.24.0. Lint and 45 tests passed. Coverage measured 97.43% lines and 92.23% branches in the instrumented source files. The independent model checked 2,304 ordered response-set pairs. The [audit replay](docs/openapi-audit.md) reduced unsupported status counts from 70 to 64 of 88 operations. None compiled in full. Browser sessions and Docker persistence are checked in CI. OpenAI Codex implemented the changes, tests and local verification.
+
+Next, [compare required string query parameters](https://github.com/mukhzir/contract-room/issues/10). Parameters remain a blocker in 67 sampled operations.
+
 ## 0.2 in progress · OpenAPI coverage · December 14, 2026
 
 [Issue 6](https://github.com/mukhzir/contract-room/issues/6) added an offline audit with per-operation diagnostics. The [sample and reproduction steps](docs/openapi-audit.md) cover ten versioned public documents from three providers. All ten failed compilation. None of the 88 operations compiled in isolation. Multiple response statuses or a response other than 200 affected 70 operations. Parameters affected 67. The audit leaves the production compiler and approval policy unchanged.
 
 Node 24.24.0 on Linux x64. All 38 tests passed, including 11 audit tests. Local coverage reported 97.38% of lines and 91.98% of branches across instrumented source files. The offline build succeeded. Files read from Git and a separate download of the ten pinned URLs produced byte-identical JSON reports. OpenAI Codex implemented the audit, tests, measurements and documentation. No deployment or database change was required.
-
-Next, [add status-aware JSON 201 comparisons](https://github.com/mukhzir/contract-room/issues/8). Keep unhandled statuses blocked and verify status-specific counterexamples independently.
 
 ## 0.2 in progress · Concurrent reviews · December 14, 2026
 

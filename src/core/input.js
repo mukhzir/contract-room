@@ -55,6 +55,7 @@ function keys(value, allowed, at) {
 
 const metadata = ['title', 'description', 'example'];
 const primitives = ['string', 'boolean', 'integer', 'number'];
+export const responseCodes = Object.freeze(['200','201']);
 const verbs = ['get', 'put', 'post', 'patch', 'delete'];
 
 // Compile only the supported wire contract. Bound expansion as well as input
@@ -126,15 +127,22 @@ export function compile(doc) {
     for (const [verb, op] of Object.entries(entry)) {
       const where = at + '/' + verb;
       keys(op, ['summary', 'description', 'operationId', 'requestBody', 'responses', 'tags'], where);
-      keys(op.responses, ['200'], where + '/responses');
-      const response = jsonBody(op.responses['200'], where + '/responses/200', false);
+      keys(op.responses, responseCodes, where + '/responses');
+      const responses = new Map();
+      for (const [code,body] of Object.entries(op.responses)) {
+        responses.set(Number(code),jsonBody(body,where + '/responses/' + code,false));
+      }
+      requireInput(responses.size > 0,'Expected at least one JSON response at ' + where);
       const request = Object.hasOwn(op, 'requestBody') ? jsonBody(op.requestBody, where + '/requestBody', true) : null;
-      operations.set(verb.toUpperCase() + ' ' + path, {request, response});
+      operations.set(verb.toUpperCase() + ' ' + path, {request, responses});
     }
   }
   requireInput(operations.size > 0 && operations.size <= 1000, 'Expected 1 to 1000 operations.');
   return operations;
 }
+
+// Checks written before status selection always described a 200 response.
+export const checkStatus = check => Object.hasOwn(check,'responseStatus') ? check.responseStatus : 200;
 
 export function consumersFor(consumers, baseline) {
   requireInput(Array.isArray(consumers) && consumers.length <= 100, 'Expected up to 100 consumer declarations.');
@@ -150,7 +158,8 @@ export function consumersFor(consumers, baseline) {
           typeof check.pointer === 'string' && check.pointer.startsWith('/') &&
           check.pointer.length <= 512 && !/~(?![01])/.test(check.pointer),
           'Each response check needs a declared operation and JSON pointer.');
-        let schema = baseline.get(check.operation).response;
+        let schema = baseline.get(check.operation).responses.get(checkStatus(check));
+        requireInput(schema,'Client check must select a declared baseline response status.');
         for (const part of pointerParts(check.pointer)) {
           requireInput(schema.kind === 'object' && schema.required.has(part),
             'Client checks must follow required baseline response fields.');

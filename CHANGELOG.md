@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compare explicit JSON 200 and 201 responses separately. Display the response status with each example and scope client checks to one status. Try the [receipt example](README.md#can-the-same-json-break-a-client).
+- Update the [offline audit](docs/openapi-audit.md#effect-of-supporting-http-201) to inspect both bodies and rename two status diagnostics.
+
 - Audit local OpenAPI documents for multiple unsupported features at once. [Reproduce the public sample](docs/openapi-audit.md) using pinned files and SHA-256 checks.
 
 - Run proposal parsing and comparison in a bounded worker. Keep reads and decisions available, reject excess submissions with 503 and recheck the review tag at commit. Add a [mixed HTTP benchmark](docs/mixed-workload.md).

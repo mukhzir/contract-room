@@ -41,11 +41,20 @@ node src/cli.js examples/baseline.json examples/proposal.json examples/consumers
 
 The first command exits 0. The second intentionally exits 1 and prints three findings. Exit 2 blocks unsupported or invalid inputs. Client checks are optional. A missing declaration never suppresses a contract break.
 
+### Can the same JSON break a client?
+
+```sh
+node src/cli.js examples/receipt.json examples/receipt-created.json
+node src/cli.js examples/receipt-created.json examples/receipt.json
+```
+
+The first comparison exits 1. The new API can return HTTP 201 with the same receipt ID, but the original contract promised HTTP 200 only. Reversing the comparison exits 0 because the remaining response was already allowed. In the offline inspector, select **Compare contracts → Load HTTP 201 example → Compare**.
+
 ## Check whether your API fits
 
 Run `node src/audit.js --details examples/baseline.json` or supply your own local OpenAPI 3.0 JSON files. The audit lists unsupported features together and shows which operations they affect. It reads files offline and leaves review decisions untouched.
 
-In a [reproducible sample of ten public specifications](docs/openapi-audit.md), none of the 88 operations fit the entire supported subset. Seventy declared responses beyond 200, and 67 used parameters. The audit helps identify those limits before you set up a room.
+In a [reproducible sample of ten public specifications](docs/openapi-audit.md), none of the 88 operations fit the entire supported subset. Sixty-four declared response statuses outside 200 and 201, and 67 used parameters. The audit helps identify those limits before you set up a room.
 
 ## How it works
 
@@ -63,7 +72,7 @@ flowchart TD
 
 An existing client must still be able to send its old requests. It must also be able to read responses allowed by the new contract. The engine reverses the direction of comparison for responses. A decision requires a matching version inside the database transaction, so a late reviewer cannot approve a different revision.
 
-The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, required JSON request bodies where present and JSON 200 responses. The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
+The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, required JSON request bodies where present and explicit JSON 200 or 201 responses, or both. The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
 
 ## Verify and operate
 

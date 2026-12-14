@@ -8,6 +8,12 @@ For example, changing a response from number to integer narrows the range to a s
 
 The tests check 40 × 40 schema pairs against a separate finite value interpreter. Every generated example in that experiment must be accepted by the source and rejected by the target. Every observed violation must lead to a blocking report. This is a regression technique with a finite domain, not a general proof.
 
+### Why compare responses separately?
+
+A response consists of its HTTP status and JSON value. For every status the proposal allows, look up the matching baseline schema. If the code is absent, generate an example for that code immediately. Otherwise, search for a proposed body the original schema would reject. A removed alternative only narrows the possible responses. A client check binds to one status so a valid 201 body cannot trigger an unrelated 200 check. The analysis says nothing about how often a particular outcome occurs.
+
+The [independent interpreter](../tests/core.test.js) assigns either no schema or one of six schemas to each of 200 and 201, excluding the empty set. It compares all 48 × 48 ordered pairs using sample bodies and independently replays the code and body of every generated counterexample. The [persistence tests](../tests/responses.test.js) exercise approved, breaking and unverified revisions in a 201-only room.
+
 ## Boundaries
 
 | Module | Responsibility |

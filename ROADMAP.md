@@ -13,7 +13,8 @@
 1. Completed [mixed-load measurements and admission control](docs/mixed-workload.md). The decision race rejects a stale proposal after worker completion.
 2. Completed [offline recovery](docs/operations.md#offline-recovery-drill). A restored room has a fresh identity even when the event sequence is reused.
 3. Completed the [public coverage audit](docs/openapi-audit.md). All 88 sampled operations still have at least one blocker.
-4. [Compare explicit JSON 201 responses](https://github.com/mukhzir/contract-room/issues/8). Exercise the status and body together with an independent interpreter, example replay and negative cases. Repeat the audit after each extension.
+4. Completed [explicit JSON 201 comparisons](docs/architecture.md#why-compare-responses-separately) with status-specific checks and an updated audit.
+5. [Compare required string query parameters](https://github.com/mukhzir/contract-room/issues/10). Define the wire representation and independently replay a request that the proposal would reject.
 
 ## Later release decisions
 

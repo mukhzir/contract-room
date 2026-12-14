@@ -1,4 +1,4 @@
-import {compile, consumersFor, escapePart, pointerParts, requireInput, Unsupported} from './input.js';
+import {checkStatus, compile, consumersFor, escapePart, pointerParts, requireInput, Unsupported} from './input.js';
 
 const omit = Symbol('missing');
 
@@ -70,7 +70,7 @@ function failedChecks(issue, clients) {
   if (issue.side !== 'response') return failed;
   for (const c of clients) {
     for (const check of c.checks ?? []) {
-      if (issue.operation !== check.operation ||
+      if (issue.operation !== check.operation || checkStatus(check) !== issue.responseStatus ||
         !(check.pointer === issue.pointer || check.pointer.startsWith(issue.pointer + '/'))) continue;
       let current = issue.example;
       for (const key of pointerParts(check.pointer)) {
@@ -137,13 +137,23 @@ export function analyze(baseline, candidate, consumers = []) {
           add({...base, side: 'request', rule: 'body', pointer: '', example: null, before: 'absent', after: 'required'});
         }
       }
-      for (const side of ['response', 'request']) {
-        if (!before[side] || !after[side]) continue;
-        const outgoing = side === 'response';
-        const [src, dst] = outgoing ? [after, before] : [before, after];
-        subset(src[side], dst[side], [], (path, rule, example, from, to) => {
-          add({...base, side, rule, example, pointer: pointer(path),
-            before: outgoing ? to : from, after: outgoing ? from : to});
+      // A client must accept every proposed (status, body) pair. Dropping
+      // one alternative narrows the set. Never compare across status codes.
+      for (const [responseStatus,source] of after.responses) {
+        const target = before.responses.get(responseStatus);
+        const response = {...base,side:'response',responseStatus};
+        if (!target) {
+          add({...response,rule:'status',pointer:'',example:sample(source),
+            before:[...before.responses.keys()].join(', '),after:[...after.responses.keys()].join(', ')});
+          continue;
+        }
+        subset(source,target,[],(path,rule,example,from,to) => {
+          add({...response,rule,example,pointer:pointer(path),before:to,after:from});
+        });
+      }
+      if (before.request && after.request) {
+        subset(before.request,after.request,[],(path,rule,example,from,to) => {
+          add({...base,side:'request',rule,example,pointer:pointer(path),before:from,after:to});
         });
       }
     }
