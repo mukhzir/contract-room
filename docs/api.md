@@ -1,0 +1,44 @@
+# HTTP and file contracts
+
+One server hosts one review room. The API is pre-1.0. Pin a commit when integrating. The examples under [examples](../examples) are valid inputs. All service paths are relative to the same origin.
+
+## Service
+
+Except for health and static assets, send `Authorization: Bearer <role key>` in persistent mode. Only the local demo combines both roles. A GET of the review returns a strong ETag including quotation marks. Preserve those quotes when passing the value unchanged to If-Match. Mutations accept application/json and return the complete updated state and a new ETag.
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| GET | /healthz | Checks SQLite access and returns {"ok":true} |
+| GET | /api/session | Effective role |
+| GET | /api/review | Title, baseline version, clients, current revision, latest 30 events in descending order, decision. An exact If-None-Match returns 304 while current |
+| GET | /api/revisions/1 | Immutable id, parent, digest, spec and report for a numbered revision |
+| GET | /api/baseline | Original OpenAPI document |
+| GET | /api/metrics | Process start time and totals for requests, errors and conflicts |
+| GET | /api/compatible | Local demo example only |
+| PUT | /api/review | Publisher supplies {"spec":document} with If-Match |
+| POST | /api/review | Reviewer supplies {"kind":"approved","note":""} or {"kind":"changes_requested","note":"Retain ETA"} with If-Match |
+
+A revision starts submitted. Either terminal decision closes it. Requesting changes requires a nonblank note. A new submission starts a new review against the original baseline. Broken and unknown reports cannot be approved. The application supports one exact current tag, without wildcard or multi-tag preconditions.
+
+```js
+// Save as a local .mjs file and run with Node in persistent mode.
+const review = 'http://127.0.0.1:4173/api/review';
+const headers = {Authorization: 'Bearer ' + process.env.REVIEWER_KEY};
+const response = await fetch(review, {headers});
+if (!response.ok) throw new Error('Review unavailable');
+const snapshot = await response.json();
+console.log(response.headers.get('etag'), snapshot.current.report);
+```
+
+Errors return an error string. Expect 401 for missing credentials, 403 for a different role, 404 for a missing resource, 405 for unsupported methods on the review, 409 for a blocked or duplicate decision or unchanged proposal, 412 for a stale tag, 413 for a large payload, 415 for media type, 422 for invalid inputs and 428 for an absent condition. A busy database can return 503. Reread before retrying an uncertain write. Use X-Request-Id to correlate logs.
+
+## Input subset and bounds
+
+- OpenAPI 3.0.x JSON with a title and version. Literal paths only, using GET, POST, PUT, PATCH or DELETE. Exactly one JSON 200 response per operation. Request bodies, if present, must be required JSON. A removed request body has unspecified acceptance and blocks a clear result.
+- Objects with named properties, declared required fields and boolean additionalProperties, arrays with one item schema, string, integer, number and boolean. Local component schema references resolve without fetching URLs. Recursive references, parameters, unions, enums, nullability, security definitions and unrecognized comparison keywords block a clear result. Titles, descriptions, examples and unused schema definitions are outside the wire comparison.
+- Unsupported baseline features prevent initialization. An unsupported candidate gives an unknown report or an input error. An unknown report may stop at the first unsupported feature. A clear report covers the stated wire subset only. It cannot predict business logic, actual server behavior or hidden client assumptions.
+- Maximum 1 MiB per CLI file or HTTP request including its wrapper. JSON nesting 60, schema depth 16, 5,000 expanded schema nodes per document and 1,000 operations. Reports stop after 40 findings or 500,000 serialized JavaScript string units across findings. A single finding above 250,000 units is rejected. Truncation preserves the blocking verdict.
+- Up to 100 clients, each with a unique name, 1–100 baseline operations in uses and up to 20 optional response checks. Each check names an operation, an escaped JSON pointer through required object keys and the baseline primitive type. The engine checks the relevant pointer or affected descendants against the example. A client with no failing check may still be affected.
+- A finding reports operation, side, rule, pointer relative to the example body, before and after, example, route consumers and failedChecks. An empty pointer denotes the root. For absent bodies the example is null. Array examples use index zero. The examples are synthetic and may demonstrate several changes at once.
+
+See [the sample consumer declarations](../examples/consumers.json). The CLI prints a JSON report and exits 0 for clear, 1 for breaking, and 2 for unknown or invalid. Invalid inputs can instead produce a diagnostic on stderr.

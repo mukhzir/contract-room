@@ -1,0 +1,92 @@
+name: Verify and deliver
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_demo:
+        description: Publish the offline example to GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run coverage
+      - name: Test browser sessions and offline bundle
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+          mkdir site
+          node tools/offline.js site/index.html
+          OFFLINE=site/index.html npm run browser
+      - name: Build and check persistent container
+        run: |
+          node tools/init-env.js
+          docker compose up --build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:4173/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/api/review)" = 401
+          node --env-file=.env tools/smoke.js write
+          docker compose restart room
+          docker compose up --wait --wait-timeout 90
+          node --env-file=.env tools/smoke.js read
+      - name: Stop disposable test service
+        if: always()
+        run: if test -e .env; then docker compose down --volumes; fi
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_demo
+        with:
+          path: site
+
+  image:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Publish tagged service image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image:$GITHUB_REF_NAME" -t "$image:$GITHUB_SHA" .
+          docker push "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_REF_NAME"
+
+  pages:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_demo && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish comparison only
+        id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,120 @@
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const {randomBytes} = require('node:crypto');
+const {once} = require('node:events');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+
+async function main() {
+  const {openStore} = await import('../src/db/store.js');
+  const {apiServer,credentials} = await import('../src/http.js');
+  const seed = () => Object.fromEntries(['baseline','consumers','proposal'].map(k=>[k,require('../examples/'+k+'.json')]));
+  const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
+  const faults = [];
+  async function pageAt(url,width=1360) {
+    const page = await browser.newPage({viewport:{width,height:900}});
+    page.setDefaultTimeout(8000);
+    page.on('pageerror',e=>faults.push(e.message));
+    await page.goto(url);
+    return page;
+  }
+  async function run(demo,fn) {
+    const writer = randomBytes(32).toString('hex'), reader = randomBytes(32).toString('hex');
+    const store = openStore(':memory:',seed);
+    const server = apiServer(store,{demo,auth:credentials(writer,reader),log:()=>{}});
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    try { await fn('http://127.0.0.1:'+server.address().port,writer,reader); }
+    finally {
+      for (const c of browser.contexts()) await c.close();
+      server.closeAllConnections();
+      server.close();
+      store.close();
+    }
+  }
+  async function checkWidths(page) {
+    for (const width of [1360,1024,768,390,320]) {
+      await page.setViewportSize({width,height:900});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'overflow at ' + width);
+      if (process.env.CAPTURE && [1360,390].includes(width)) {
+        await page.screenshot({path:'docs/review-'+width+'.png',fullPage:true});
+      }
+    }
+  }
+  try {
+    await run(true, async url => {
+      const page = await pageAt(url);
+      await page.waitForSelector('.field');
+      assert.equal(await page.locator('.finding').count(),3);
+      assert.equal(await page.textContent('.failed'),'Expected string, got integer');
+      await checkWidths(page);
+      await page.click('[data-filter=request]');
+      assert.equal(await page.textContent('.field'),'/region');
+      await page.click('[data-filter=all]');
+      await page.click('[aria-label="Next finding"]');
+      assert.equal(await page.textContent('.field'),'/delivery/eta');
+      await page.click('#changes');
+      await page.fill('#note','<b>Preserve the ETA</b>');
+      await page.click('#confirm');
+      await page.waitForSelector('#revision:has-text("Changes requested")');
+      await page.click('[data-view=history]');
+      assert.equal(await page.textContent('blockquote'),'<b>Preserve the ETA</b>');
+      assert.equal(await page.locator('blockquote b').count(),0);
+      await page.locator('.event button').first().click();
+      await page.click('#snapshot [data-close]');
+      await page.click('#publish');
+      await page.fill('#spec','{');
+      await page.click('#editor .primary');
+      await page.waitForSelector('#editor [role=alert]:has-text("valid JSON")');
+      await page.click('#fix');
+      await page.waitForFunction(()=>document.querySelector('#spec').value.includes('timezone'));
+      await page.click('#editor .primary');
+      await page.waitForSelector('#approve');
+      await page.click('#approve');
+      await page.click('#confirm');
+      await page.waitForSelector('#revision:has-text("Approved")');
+      console.log('Demo, responsive layout, note escaping, revision history and approval passed.');
+    });
+    await run(false, async (url,writer,reader) => {
+      async function login(secret) {
+        const page = await pageAt(url);
+        await page.fill('#key',secret);
+        await page.click('#login button');
+        await page.waitForSelector('.field');
+        return page;
+      }
+      const [a,b] = await Promise.all([login(writer),login(reader)]);
+      assert.ok(await a.isHidden('#changes') && await b.isHidden('#publish'));
+      await b.click('#changes');
+      await b.fill('#note','keep my draft');
+      await a.click('#publish');
+      await a.setInputFiles('#file',path.resolve('examples/compatible.json'));
+      await a.waitForFunction(()=>document.querySelector('#spec').value.includes('timezone'));
+      await a.click('#editor .primary');
+      await a.waitForSelector('#revision:has-text("Revision 2")');
+      await b.waitForSelector('#stale',{state:'visible'});
+      await b.click('#confirm');
+      await b.waitForSelector('#reply [role=alert]:has-text("review changed")');
+      assert.equal(await b.inputValue('#note'),'keep my draft');
+      await b.click('#reply [data-close]');
+      await b.click('#refresh');
+      await b.click('#approve');
+      await b.click('#confirm');
+      await b.waitForSelector('#revision:has-text("Approved")');
+      console.log('Independent browser sessions, update detection, stale rejection and recovery passed.');
+    });
+    if (process.env.OFFLINE) {
+      const p = await pageAt(pathToFileURL(path.resolve(process.env.OFFLINE)).href);
+      await p.waitForSelector('.field');
+      assert.equal(await p.locator('.finding').count(),3);
+      await p.click('#publish');
+      await p.click('#fix');
+      await p.waitForFunction(()=>document.querySelector('#spec').value.includes('timezone'));
+      await p.click('#editor .primary');
+      await p.waitForSelector('.clear');
+      console.log('Offline comparison passed.');
+    }
+    assert.deepEqual(faults,[]);
+  } finally { await browser.close(); }
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

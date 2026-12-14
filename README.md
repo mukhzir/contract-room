@@ -1,2 +1,75 @@
-# contract-room
-Review OpenAPI changes with concrete JSON counterexamples, client assertions and revision-safe approvals. Includes a CLI and offline comparison.
+# Contract Room
+
+[![Verify and deliver](https://github.com/mukhzir/contract-room/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/mukhzir/contract-room/actions/workflows/verify.yml)
+
+**Which client breaks if a tracking ID changes from a string to an integer?** Contract Room compares two JSON API contracts, generates an example that exposes the difference and tests it against declared client requirements.
+
+In the Parcel API sample, two clients use `GET /tracking`. The support desk expects a string ID. The iOS tracker expects an arrival time. Change the ID type and make the arrival time optional. The review shows a different failed check for each change.
+
+![Review of the tracking ID type change with the generated response and failed Support desk assertion](docs/review-1360.png)
+
+[Mobile screenshot](docs/review-390.png) · [HTTP contract](docs/api.md) · [Architecture](docs/architecture.md) · [Operations](docs/operations.md) · [Evidence](PROJECT_STATUS.md)
+
+## Try the review
+
+Install Node.js 24.14 or newer in the 24.x line. The server and CLI have zero third-party runtime dependencies. Node may display a warning for its built-in SQLite module.
+
+```sh
+git clone https://github.com/mukhzir/contract-room.git
+cd contract-room
+npm run demo
+```
+
+Open [127.0.0.1:4173](http://127.0.0.1:4173). Demo mode uses a temporary database and combines both roles on loopback. Stop it with Ctrl+C to discard the session.
+
+1. Click **/delivery/eta**. The example contains a delivery city and no ETA. Read the failed iOS assertion.
+2. Select **Request**. The existing shipment request omits the newly required region.
+3. Request changes and add a note. Open **Activity** to inspect the original revision.
+4. Choose **New revision → Load compatible example → Submit revision**. Review the documents and approve. The original decision remains on revision 1.
+5. Repeat with two tabs. Leave a review open while the other tab submits a change. The stale decision fails, and the draft remains visible.
+
+For a comparison without a server, run `npm run offline` and open `Contract-Room.html`. Paste both contracts and a client list or use `[]`. The offline version uses the same engine, runs in memory and has no shared approval history.
+
+## Use in a build
+
+```sh
+node src/cli.js examples/baseline.json examples/compatible.json examples/consumers.json
+node src/cli.js examples/baseline.json examples/proposal.json examples/consumers.json
+```
+
+The first command exits 0. The second intentionally exits 1 and prints three findings. Exit 2 blocks unsupported or invalid inputs. Client checks are optional. A missing declaration never suppresses a contract break.
+
+## How it works
+
+```mermaid
+flowchart TD
+  A["CLI or offline inspector"] --> C["Directional schema comparison"]
+  B["Publisher and reviewer"] --> H["Node HTTP service"]
+  H --> C
+  C --> W["JSON examples and client checks"]
+  W --> A
+  W --> D["Revision and decision transaction"]
+  H --> D
+  D --> S[("SQLite WAL")]
+```
+
+An existing client must still be able to send its old requests. It must also be able to read responses allowed by the new contract. The engine reverses the direction of comparison for responses. A decision requires a matching version inside the database transaction, so a late reviewer cannot approve a different revision.
+
+The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, required JSON request bodies where present and JSON 200 responses. The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
+
+## Verify and operate
+
+```sh
+npm run lint
+npm test
+npm run coverage
+npm run bench
+```
+
+On a Ryzen 7 8840U under Windows with Node 24.14.1, the 1,000-operation case had a median of **29.25 ms** and p95 of **39.44 ms** over 50 measured runs. This includes parsing both strings and finding a single change at the end. It excludes network and database time. [Raw samples](bench/local.json) · [Workload generator](bench/run.js)
+
+For persistent operation, generate separate role keys with `node tools/init-env.js` and run `node --env-file=.env src/main.js` or `docker compose up --build`. Protect the keys and keep the server private. Read the [deployment guide](docs/operations.md) before using real contracts.
+
+[Browser verification](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+OpenAI Codex assisted with implementation, tests and documentation. The sample clients and payloads are synthetic.

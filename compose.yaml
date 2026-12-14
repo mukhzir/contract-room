@@ -1,0 +1,18 @@
+services:
+  room:
+    build: .
+    image: contract-room:local
+    env_file: .env
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - room-data:/data
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    init: true
+volumes:
+  room-data:
