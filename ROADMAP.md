@@ -15,7 +15,8 @@
 3. Completed the [public coverage audit](docs/openapi-audit.md). All 88 sampled operations still have at least one blocker.
 4. Completed [explicit JSON 201 comparisons](docs/architecture.md#why-compare-responses-separately) with status-specific checks and an updated audit.
 5. Completed [required string query checks](docs/architecture.md#how-does-the-engine-prove-a-query-break) with encoded requests and independent replay across 729 contract pairs. The public sample still has 66 operations with unsupported declarations.
-6. [Measure full review reads during submissions](https://github.com/mukhzir/contract-room/issues/12). Check snapshot consistency across processes and bound memory use before optimizing the read path.
+6. Completed the [full review benchmark](docs/review-reads.md) and bounded response reuse. An independent SQLite writer can invalidate a cached decision without changing the revision number.
+7. [Measure and bound SQLite lock waits](https://github.com/mukhzir/contract-room/issues/14). Keep readers responsive and preserve write preconditions under contention.
 
 ## Later release decisions
 

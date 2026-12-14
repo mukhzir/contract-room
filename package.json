@@ -16,6 +16,7 @@
     "test": "node --test tests/*.test.js",
     "browser": "node tests/browser.cjs",
     "bench:mixed": "node bench/mixed.js",
+    "bench:reads": "node bench/reads.js",
     "bench": "node bench/run.js",
     "lint": "node tools/check.js",
     "format": "node tools/check.js --write",

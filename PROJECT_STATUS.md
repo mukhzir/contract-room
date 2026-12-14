@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · Concurrent review reads · December 14, 2026
+
+[Issue 12](https://github.com/mukhzir/contract-room/issues/12) adds [single-response reuse](docs/architecture.md#how-can-a-review-be-reused-safely) and authenticated cache metrics. A second connection can approve a revision during an in-flight comparison. The approval invalidates the previous bytes, the stale submission returns 412 and subsequent reads preserve the winning decision. No database migration or static inspector change is required.
+
+All 59 local tests passed on Node 24.24.0, Linux x64. Coverage across instrumented source files was 97.50% of lines and 92.72% of branches. Lint and the offline build passed. [Four benchmark trials](docs/review-reads.md) verified 1,920 requests across two sizes. Large full GET medians fell in both pairs while PUT medians rose. The 1 MiB limit applies to retained response bytes only. OpenAI Codex implemented and tested the change and prepared the measurements and documentation.
+
+Next, [isolate SQLite lock waits](https://github.com/mukhzir/contract-room/issues/14) using a separate writer and an uncontended control. The existing benchmark does not establish why PUT times varied.
+
 ## 0.2 in progress · String query parameters · December 14, 2026
 
 [Issue 10](https://github.com/mukhzir/contract-room/issues/10) adds [query comparison](docs/api.md#query-parameters) to the core, CLI, review room and offline inspector. The [order search](README.md#what-if-a-filter-becomes-mandatory) demonstrates a new requirement against an inherited parameter. An uncertain removal blocks approval. The SQLite schema stays at version 1 and existing reports remain immutable.

@@ -123,5 +123,5 @@ export function openStore(path, seed, makeComparator=createComparator) {
     db.close();
   }
   return {state, submit, decide, revision, baseline:() => structuredClone(baseline),
-    ping:() => latest.get().seq, close};
+    currentTag:() => tag(latest.get()), ping:() => latest.get().seq, close};
 }
