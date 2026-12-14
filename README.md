@@ -1,5 +1,7 @@
 # Contract Room
 
+**[Try the live comparison](https://mukhzir.github.io/contract-room/)** · Choose **Compare contracts → Load compatible example → Compare** to see the same checks pass. Your documents stay in the browser. Run the private server below for shared reviews.
+
 [![Verify and deliver](https://github.com/mukhzir/contract-room/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/mukhzir/contract-room/actions/workflows/verify.yml)
 
 **Which client breaks if a tracking ID changes from a string to an integer?** Contract Room compares two JSON API contracts, generates an example that exposes the difference and tests it against declared client requirements.

@@ -6,6 +6,7 @@ Contract Room is a working single-room service with a CLI and a standalone brows
 
 ### Verification
 
+- [Deployment run 4](https://github.com/mukhzir/contract-room/actions/runs/49219136618) published the [client-side inspector](https://mukhzir.github.io/contract-room/) from merged commit 10dfb30. A live Edge check reproduced three findings, confirmed the missing arrival-time assertion, switched to zero findings for the compatible example and reset the sample. The authenticated API is self-hosted.
 - Node.js 24.14.1 on Windows. 18 tests passed. The independent finite-domain check compares 1,600 schema pairs. The SQLite race uses two worker threads with independent database connections, then reopens the file and checks the event count.
 - Node's coverage report for the five reported modules (CLI, input, comparison, HTTP and store) showed 95.68% line and 92.13% branch coverage. It excluded the server entry point, browser scripts, test code and tooling. Run `npm run coverage` to see the included files.
 - Chrome 158 through Playwright. Tested the local demo, five widths from 320 through 1,360 px, two isolated roles, stale rejection with draft retention, history, approval and the offline build. Screenshots came from that run.
