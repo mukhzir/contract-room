@@ -27,7 +27,7 @@ Keep HOST, PORT and DATABASE at their image defaults inside Compose. To use a di
 
 This release targets a private single-host service. Keep public network access disabled. A shared installation needs a TLS reverse proxy with request throttling, an access policy, and local disk with restricted permissions. Role keys do not identify individual people. Use organizational identity before extending access beyond a trusted team. Never publish the persistent API as a static site.
 
-Monitor /healthz, authenticated /api/metrics, disk usage and structured log status codes. Metrics reset at process restart. A surge of 412s signals stale clients. For repeated 503s check competing SQLite writers and disk health. The service does not log raw contracts, bearer values or notes. Do not add request-body logging in a reverse proxy.
+Monitor /healthz, authenticated /api/metrics, disk usage and structured log status codes. Metrics reset at process restart. A surge of 412s signals stale clients. For repeated 503s check the comparisonUnavailable counter. An increase means a busy or interrupted comparison. Check overlapping publishers, worker startup and CPU or memory pressure. If the counter stays flat, check competing SQLite writers and disk health. The [load test](mixed-workload.md) measures memory and response time for one active publisher. The service does not log raw contracts, bearer values or notes. Do not add request-body logging in a reverse proxy.
 
 ## Offline recovery drill
 

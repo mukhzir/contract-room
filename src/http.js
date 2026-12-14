@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {createHash, randomUUID, timingSafeEqual} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {ComparisonUnavailable} from './comparator.js';
 import {Conflict} from './db/store.js';
 import {Invalid, parse, Unsupported} from './core/input.js';
 
@@ -47,14 +48,14 @@ async function readBody(req) {
   } catch {
     throw new Invalid('Invalid UTF-8.');
   }
-  return parse(text);
+  return text;
 }
 
 export function apiServer(store, {auth, demo=false, log=console.log}) {
   if (!demo && !auth) throw new Error('Authentication required.');
   const assets = new Map([...resources].map(([path,[file,type]]) =>
     [path, {body: readFileSync(new URL('../web/' + file,import.meta.url)), type}]));
-  const counters = {requests:0, errors:0, conflicts:0, started:new Date().toISOString()};
+  const counters = {requests:0, errors:0, conflicts:0, comparisonUnavailable:0, started:new Date().toISOString()};
   const server = createServer({requestTimeout:15000, headersTimeout:10000, maxHeaderSize:8192}, async (req,res) => {
     const started = performance.now();
     const id = randomUUID();
@@ -122,12 +123,22 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
         res.setHeader('Allow','GET, PUT, POST');
         throw new Conflict(405,'Unsupported method.');
       }
-      const result = get ? store.state(headers['if-none-match'])
-        : store.change(method,headers['if-match'],await readBody(req),role);
+      let result;
+      if (get) result = store.state(headers['if-none-match']);
+      else {
+        const text = await readBody(req);
+        const tag = headers['if-match'];
+        result = method === 'PUT' ? await store.submit(tag,text,role) : store.decide(tag,parse(text),role);
+      }
       res.setHeader('ETag',result.etag);
       return send(result.data ? 200 : 304,result.data);
     } catch (error) {
       if (!req.complete) res.setHeader('Connection','close');
+      if (error instanceof ComparisonUnavailable) {
+        counters.comparisonUnavailable++;
+        res.setHeader('Retry-After','1');
+        return send(503,{error:error.message});
+      }
       if (error instanceof Conflict) {
         if (error.status === 401) res.setHeader('WWW-Authenticate','Bearer');
         return send(error.status,{error:error.message});

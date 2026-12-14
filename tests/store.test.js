@@ -14,39 +14,39 @@ import compatible from '../examples/compatible.json' with {type:'json'};
 const seed = () => ({baseline,proposal,consumers});
 const approval = {kind:'approved',note:''};
 
-test('failed writes leave no orphaned revision or event', t => {
+test('failed writes leave no orphaned revision or event', async t => {
   const s = openStore(':memory:',seed);
   t.after(() => s.close());
   const {etag} = s.state();
-  assert.throws(() => s.change('POST',etag,approval,'reviewer'), {status:409});
-  assert.throws(() => s.change('PUT',etag,{spec:proposal},'publisher'), {status:409});
-  assert.throws(() => s.change('PUT',etag,{spec:compatible},'reviewer'), {status:403});
+  assert.throws(() => s.decide(etag,approval,'reviewer'), {status:409});
+  await assert.rejects(s.submit(etag,JSON.stringify({spec:proposal}),'publisher'), {status:409});
+  await assert.rejects(s.submit(etag,JSON.stringify({spec:compatible}),'reviewer'), {status:403});
   assert.equal(s.state().data.events.length,1);
   assert.throws(() => s.revision(2), {status:404});
   assert.equal(s.state(etag).data,undefined);
 });
 
-test('decisions do not follow a new proposal; old tokens are stale even on the same revision', t => {
+test('decisions do not follow a new proposal; old tokens are stale even on the same revision', async t => {
   const s = openStore(':memory:',seed);
   t.after(() => s.close());
-  const submitted = s.change('PUT',s.state().etag,{spec:compatible},'publisher');
-  const decided = s.change('POST',submitted.etag,approval,'reviewer');
-  assert.throws(() => s.change('PUT',submitted.etag,{spec:proposal},'publisher'),{status:412});
-  assert.throws(() => s.change('POST',decided.etag,approval,'reviewer'),{status:409});
-  const next = s.change('PUT',decided.etag,{spec:proposal},'publisher');
+  const submitted = await s.submit(s.state().etag,JSON.stringify({spec:compatible}),'publisher');
+  const decided = s.decide(submitted.etag,approval,'reviewer');
+  await assert.rejects(s.submit(submitted.etag,JSON.stringify({spec:proposal}),'publisher'),{status:412});
+  assert.throws(() => s.decide(decided.etag,approval,'reviewer'),{status:409});
+  const next = await s.submit(decided.etag,JSON.stringify({spec:proposal}),'publisher');
   assert.equal(next.data.decision,'submitted');
   assert.equal(next.data.current.parent,2);
   assert.equal(s.revision(2).report.status,'clear');
   assert.equal(next.data.current.report.status,'breaking');
 });
 
-test('unknown results are blocked; request changes needs a note', t => {
+test('unknown results are blocked; request changes needs a note', async t => {
   const s = openStore(':memory:',seed);
   t.after(() => s.close());
-  const {etag} = s.change('PUT',s.state().etag,{spec:{...proposal,openapi:'3.1.0'}},'publisher');
-  assert.throws(() => s.change('POST',etag,approval,'reviewer'),{status:409});
-  assert.throws(() => s.change('POST',etag,{kind:'changes_requested',note:'   '},'reviewer'));
-  const next = s.change('POST',etag,{kind:'changes_requested',note:'Check version'},'reviewer');
+  const {etag} = await s.submit(s.state().etag,JSON.stringify({spec:{...proposal,openapi:'3.1.0'}}),'publisher');
+  assert.throws(() => s.decide(etag,approval,'reviewer'),{status:409});
+  assert.throws(() => s.decide(etag,{kind:'changes_requested',note:'   '},'reviewer'));
+  const next = s.decide(etag,{kind:'changes_requested',note:'Check version'},'reviewer');
   assert.equal(next.data.events[0].note,'Check version');
 });
 
@@ -55,7 +55,7 @@ test('two independent SQLite connections race from the same head and reopen with
   t.after(() => rmSync(dir,{recursive:true,force:true}));
   const path = join(dir,'test.db');
   const s = openStore(path,seed);
-  const {etag} = s.change('PUT',s.state().etag,{spec:compatible},'publisher');
+  const {etag} = await s.submit(s.state().etag,JSON.stringify({spec:compatible}),'publisher');
   s.close();
   const workers = ['approved','changes_requested'].map(kind =>
     new Worker(new URL('./race.js',import.meta.url),{workerData:{path,etag,kind}}));

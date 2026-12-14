@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run proposal parsing and comparison in a bounded worker. Keep reads and decisions available, reject excess submissions with 503 and recheck the review tag at commit. Add a [mixed HTTP benchmark](docs/mixed-workload.md).
+
 - Restore an offline SQLite snapshot into a fresh directory with new review tags. Keep the backup, review history and revision digests intact.
 
 ## 0.1.0 release candidate · 2026-12-14

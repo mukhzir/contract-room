@@ -1,0 +1,119 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "parallelism": 9,
+  "operations": 1000,
+  "warmups": 10,
+  "rounds": 60,
+  "readOffsets": [
+    2,
+    5,
+    8,
+    11
+  ],
+  "runs": [
+    {
+      "mode": "inline",
+      "durationMs": 2580.266,
+      "statuses": {
+        "PUT 200": 60,
+        "GET 200": 221,
+        "GET 304": 19
+      },
+      "reads": {
+        "count": 240,
+        "p50ms": 24.354,
+        "p95ms": 35.162,
+        "p99ms": 53.693,
+        "maxMs": 55.366
+      },
+      "writes": {
+        "count": 60,
+        "p50ms": 23.277,
+        "p95ms": 39.865,
+        "p99ms": 66.379,
+        "maxMs": 66.379
+      },
+      "peakRSSKiB": 144200,
+      "loopP99ms": 30.998527,
+      "loopMaxMs": 51.314687
+    },
+    {
+      "mode": "worker",
+      "durationMs": 2126.376,
+      "statuses": {
+        "GET 304": 240,
+        "PUT 200": 60
+      },
+      "reads": {
+        "count": 240,
+        "p50ms": 0.611,
+        "p95ms": 1.061,
+        "p99ms": 3.138,
+        "maxMs": 3.246
+      },
+      "writes": {
+        "count": 60,
+        "p50ms": 25.854,
+        "p95ms": 46.9,
+        "p99ms": 59.571,
+        "maxMs": 59.571
+      },
+      "peakRSSKiB": 177884,
+      "loopP99ms": 7.008255,
+      "loopMaxMs": 22.282239
+    },
+    {
+      "mode": "worker",
+      "durationMs": 2053.601,
+      "statuses": {
+        "GET 304": 240,
+        "PUT 200": 60
+      },
+      "reads": {
+        "count": 240,
+        "p50ms": 0.614,
+        "p95ms": 1.201,
+        "p99ms": 3.904,
+        "maxMs": 5.989
+      },
+      "writes": {
+        "count": 60,
+        "p50ms": 25.764,
+        "p95ms": 41.856,
+        "p99ms": 67.683,
+        "maxMs": 67.683
+      },
+      "peakRSSKiB": 178228,
+      "loopP99ms": 7.610367,
+      "loopMaxMs": 34.013183
+    },
+    {
+      "mode": "inline",
+      "durationMs": 2893.553,
+      "statuses": {
+        "PUT 200": 60,
+        "GET 200": 240
+      },
+      "reads": {
+        "count": 240,
+        "p50ms": 29.207,
+        "p95ms": 55.785,
+        "p99ms": 71.6,
+        "maxMs": 74.293
+      },
+      "writes": {
+        "count": 60,
+        "p50ms": 25.103,
+        "p95ms": 39.496,
+        "p99ms": 58.361,
+        "maxMs": 58.361
+      },
+      "peakRSSKiB": 140948,
+      "loopP99ms": 38.273023,
+      "loopMaxMs": 57.507839
+    }
+  ]
+}

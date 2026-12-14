@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · Concurrent reviews · December 14, 2026
+
+[Issue 1](https://github.com/mukhzir/contract-room/issues/1) measured authenticated polling during 1,000-operation proposals. The [comparison worker and benchmark](docs/mixed-workload.md) kept conditional GET p95 below 1.21 ms in both worker trials, with higher peak memory and PUT p95. A deterministic race verifies that a decision made during comparison survives and a stale proposal cannot append an event. Busy or failed comparisons return 503. No schema migration or change to the static demo is required.
+
+Local Linux x64, Node 24.24.0. Lint and 27 tests passed. The coverage run reported 96.38% lines and 89.54% branches for instrumented source files. The mixed benchmark completed 1,200 measured requests with zero failures. Browser and Compose verification run separately in GitHub Actions. OpenAI Codex implemented this increment and ran the local measurements.
+
+Next, [audit support for public contracts](https://github.com/mukhzir/contract-room/issues/6). Keep the approval rules conservative while collecting evidence about unsupported inputs.
+
 ## 0.2 in progress · Offline recovery
 
 Reproduced [issue 3](https://github.com/mukhzir/contract-room/issues/3) by submitting a decision with the original tag against a plain file copy. The copy accepted it. The [recovery command](docs/operations.md#offline-recovery-drill) now changes the identity in a new destination. The HTTP regression test restores event 3, rejects stale writes by both roles with 412, compares the full history with the snapshot, then approves with a refreshed tag at event 4. Separate fixtures cover committed WAL frames, repeated recovery and invalid backups. Normal restarts preserve the new tag.
@@ -32,7 +40,7 @@ The current path recomputes the baseline for each proposal. These numbers exclud
 
 **Ready for a local demonstration and private evaluation.** Strongest evidence is that the implementation tests the generated examples independently and forces competing writers to serialize. Two clients can share an operation while only one has an assertion that fails. The screen now distinguishes those facts.
 
-**Before wider deployment** measure event-loop delay under competing reads and comparisons and add admission control. The first deployment is single-host. There is no tenant isolation, individual audit identity, automatic pruning or multi-region recovery. The comparator excludes many production OpenAPI features. When extending it, prove a witness is valid under one schema and invalid under the other before enabling approval.
+**Before wider deployment** measure full-document reads, SQLite lock waits and contention across processes. The 0.2 comparison limit applies to one process. The first deployment is single-host. There is no tenant isolation, individual audit identity, automatic pruning or multi-region recovery. The comparator excludes many production OpenAPI features. When extending it, prove a witness is valid under one schema and invalid under the other before enabling approval.
 
 ### Continuity
 

@@ -13,7 +13,7 @@ Except for health and static assets, send `Authorization: Bearer <role key>` in 
 | GET | /api/review | Title, baseline version, clients, current revision, latest 30 events in descending order, decision. An exact If-None-Match returns 304 while current |
 | GET | /api/revisions/1 | Immutable id, parent, digest, spec and report for a numbered revision |
 | GET | /api/baseline | Original OpenAPI document |
-| GET | /api/metrics | Process start time and totals for requests, errors and conflicts |
+| GET | /api/metrics | Process start time and totals for requests, errors, conflicts and unavailable comparisons (comparisonUnavailable) |
 | GET | /api/compatible | Local demo example only |
 | PUT | /api/review | Publisher supplies {"spec":document} with If-Match |
 | POST | /api/review | Reviewer supplies {"kind":"approved","note":""} or {"kind":"changes_requested","note":"Retain ETA"} with If-Match |
@@ -30,7 +30,9 @@ const snapshot = await response.json();
 console.log(response.headers.get('etag'), snapshot.current.report);
 ```
 
-Errors return an error string. Expect 401 for missing credentials, 403 for a different role, 404 for a missing resource, 405 for unsupported methods on the review, 409 for a blocked or duplicate decision or unchanged proposal, 412 for a stale tag, 413 for a large payload, 415 for media type, 422 for invalid inputs and 428 for an absent condition. A busy database can return 503. Reread before retrying an uncertain write. Use X-Request-Id to correlate logs.
+Errors return an error string. Expect 401 for missing credentials, 403 for a different role, 404 for a missing resource, 405 for unsupported methods on the review, 409 for a blocked or duplicate decision or unchanged proposal, 412 for a stale tag, 413 for a large payload, 415 for media type, 422 for invalid inputs and 428 for an absent condition. A busy database can return 503.
+
+Only one PUT comparison can run per room process. A second current submission, worker failure or 10-second comparison timeout returns 503 with `Retry-After: 1` and increments `comparisonUnavailable`. These failures write no revision. Wait at least one second, refresh the review and reconcile changes before resubmitting. Reads and decisions remain available during comparison. If the tag changes before commit, the original submission returns 412. Reread before retrying an uncertain write. Use X-Request-Id to correlate logs.
 
 ## Input subset and bounds
 
