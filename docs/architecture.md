@@ -58,6 +58,8 @@ sequenceDiagram
 
 Every mutation changes the event sequence, including a decision about the same revision. A random database identity keeps tags from colliding after a fresh initialization. Read the event list in one query and resolve its newest immutable revision. Comparison runs before the write lock because the baseline never changes. The store compares the tag again under BEGIN IMMEDIATE. Only one competing request can win. A timeout after commit is ambiguous. Fetch state before deciding whether to retry.
 
+At runtime the store makes a nonblocking attempt to begin a write transaction. If another process holds the lock, one caller can wait between attempts using asynchronous timers. Both `submit` and `decide` return promises. An available lock leads directly into synchronous validation and commit. The comparison worker and lock waiter have separate admission checks. A pending comparison can still lose to a decision. See [SQLite contention](sqlite-locks.md) for the measured trade-offs.
+
 | Table | Key and relationships | Reason |
 | --- | --- | --- |
 | room | One row, unique identity, baseline and clients as JSON | Fix the evidence context for a single API |

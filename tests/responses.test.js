@@ -99,10 +99,10 @@ test('a 201-only room persists the status, rejects unsafe decisions and reopens 
       [doc({201:json(text),default:json(text)}),'unknown']]) {
       const current = await submit(spec);
       assert.equal(current.data.current.report.status,status);
-      assert.throws(()=>room.decide(current.etag,approve,'reviewer'),{status:409});
+      await assert.rejects(room.decide(current.etag,approve,'reviewer'),{status:409});
     }
     const good = await submit(baseline);
-    saved = room.decide(good.etag,approve,'reviewer');
+    saved = await room.decide(good.etag,approve,'reviewer');
   } finally { room.close(); }
   const reopened = openStore(path);
   try {

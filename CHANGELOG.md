@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep review reads and health probes responsive during [SQLite write contention](docs/sqlite-locks.md). Add bounded lock retries, a databaseBusy counter and retry guidance. Store callers must now await decisions.
 - Reuse one authenticated review response of up to 1 MiB after checking the current SQLite event. Add cache metrics and [full-read measurements](docs/review-reads.md) with overlapping submissions.
 - Detect newly required string query parameters and show an encoded old request in the CLI, shared review and offline inspector. [Try the order search](README.md#what-if-a-filter-becomes-mandatory). A removed declaration still blocks approval.
 - Count only unsupported parameter lists in the operation audit. The [sample replay](docs/openapi-audit.md#effect-of-supporting-string-queries) corrects one empty list.

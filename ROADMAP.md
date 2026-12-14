@@ -16,7 +16,8 @@
 4. Completed [explicit JSON 201 comparisons](docs/architecture.md#why-compare-responses-separately) with status-specific checks and an updated audit.
 5. Completed [required string query checks](docs/architecture.md#how-does-the-engine-prove-a-query-break) with encoded requests and independent replay across 729 contract pairs. The public sample still has 66 operations with unsupported declarations.
 6. Completed the [full review benchmark](docs/review-reads.md) and bounded response reuse. An independent SQLite writer can invalidate a cached decision without changing the revision number.
-7. [Measure and bound SQLite lock waits](https://github.com/mukhzir/contract-room/issues/14). Keep readers responsive and preserve write preconditions under contention.
+7. Completed [bounded SQLite lock acquisition](docs/sqlite-locks.md) with a second writer, conditional updates and explicit recovery after contention.
+8. [Preserve drafts during recovery](https://github.com/mukhzir/contract-room/issues/16). Reconcile stale or uncertain saves in the shared browser without replaying a decision.
 
 ## Later release decisions
 

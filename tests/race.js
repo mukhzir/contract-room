@@ -4,9 +4,9 @@ import {openStore} from '../src/db/store.js';
 const {path,etag,kind} = workerData;
 const store = openStore(path);
 parentPort.postMessage('ready');
-parentPort.once('message', () => {
+parentPort.once('message', async () => {
   try {
-    store.decide(etag,{kind,note:'Review result'},'reviewer');
+    await store.decide(etag,{kind,note:'Review result'},'reviewer');
     parentPort.postMessage(200);
   } catch (e) {
     parentPort.postMessage(e.status);

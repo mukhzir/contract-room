@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {createHash, randomUUID, timingSafeEqual} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {ComparisonUnavailable} from './comparator.js';
-import {Conflict} from './db/store.js';
+import {Conflict,sqliteBusy} from './db/store.js';
 import {Invalid, parse, Unsupported} from './core/input.js';
 
 const fingerprint = value => createHash('sha256').update(value).digest();
@@ -57,7 +57,7 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
   const assets = new Map([...resources].map(([path,[file,type]]) =>
     [path, {body: readFileSync(new URL('../web/' + file,import.meta.url)), type}]));
   const reviewCache = {hits:0,misses:0,oversized:0,bytes:0};
-  const counters = {requests:0, errors:0, conflicts:0, comparisonUnavailable:0, reviewCache, started:new Date().toISOString()};
+  const counters = {requests:0, errors:0, conflicts:0, comparisonUnavailable:0, databaseBusy:0, reviewCache, started:new Date().toISOString()};
   // One room per server. Only the response bytes are shared across authorized
   // readers. Recheck the committed event even when the revision ID is identical.
   let snapshot;
@@ -158,7 +158,7 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
       else {
         const text = await readBody(req);
         const tag = headers['if-match'];
-        result = method === 'PUT' ? await store.submit(tag,text,role) : store.decide(tag,parse(text),role);
+        result = method === 'PUT' ? await store.submit(tag,text,role) : await store.decide(tag,parse(text),role);
       }
       res.setHeader('ETag',result.etag);
       // Writes reach here only after COMMIT. Never cache a pending comparison.
@@ -171,14 +171,18 @@ export function apiServer(store, {auth, demo=false, log=console.log}) {
         res.setHeader('Retry-After','1');
         return send(503,{error:error.message});
       }
+      if (sqliteBusy(error) || (error instanceof Conflict && error.status === 503)) {
+        counters.databaseBusy++;
+        res.setHeader('Retry-After','1');
+        return send(503,{error:'Database busy. Refresh before retrying.',id});
+      }
       if (error instanceof Conflict) {
         if (error.status === 401) res.setHeader('WWW-Authenticate','Bearer');
         return send(error.status,{error:error.message});
       }
       if (error instanceof Invalid || error instanceof Unsupported) return send(422,{error:error.message});
-      const busy = error.errcode === 5;
       log(JSON.stringify({id,event:'failure',code:error.code ?? error.name,sqlite:error.errcode}));
-      return send(busy ? 503 : 500,{error:busy ? 'Database busy. Refresh before retrying.' : 'Internal error.',id});
+      return send(500,{error:'Internal error.',id});
     }
   });
   server.setTimeout(20000, socket => socket.destroy());

@@ -95,11 +95,14 @@ npm run bench
 npm run bench -- --query
 npm run bench:mixed
 npm run bench:reads
+npm run bench:locks
 ```
 
 During [two synthetic HTTP trials](docs/mixed-workload.md), conditional reads at the 95th percentile took 1.06–1.20 ms with a comparison worker and 35.16–55.79 ms with inline comparison. The worker answered polls before commit, so they returned 304. Peak memory and proposal latency rose. The server admits one comparison at a time and rechecks the review tag before saving.
 
 In a [separate full-read benchmark](docs/review-reads.md), three reviewers fetched a 1,000-operation review during each submission. Reusing one encoded response reduced median full GET time from 57–65 ms to 15–28 ms across two trials per implementation. Median PUT times rose in both pairs. Each read still checks the latest SQLite event.
+
+When a second process held the SQLite write lock for 2.3 seconds, [median review latency](docs/sqlite-locks.md) fell from 2,013 ms to 10 ms across ten samples per implementation. Approvals during that hold returned a retryable 503. All approvals during 400 ms holds succeeded, with a higher median wait.
 
 On a Ryzen 7 8840U under Windows with Node 24.14.1, the 1,000-operation case had a median of **29.25 ms** and p95 of **39.44 ms** over 50 measured runs. This includes parsing both strings and finding a single change at the end. It excludes network and database time. [Raw samples](bench/local.json) · [Workload generator](bench/run.js)
 

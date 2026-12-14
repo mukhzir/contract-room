@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {Worker} from 'node:worker_threads';
 import {once} from 'node:events';
-import {openStore} from '../src/db/store.js';
+import {openStore,sqliteBusy} from '../src/db/store.js';
 import baseline from '../examples/baseline.json' with {type:'json'};
 import consumers from '../examples/consumers.json' with {type:'json'};
 import proposal from '../examples/proposal.json' with {type:'json'};
@@ -18,7 +18,7 @@ test('failed writes leave no orphaned revision or event', async t => {
   const s = openStore(':memory:',seed);
   t.after(() => s.close());
   const {etag} = s.state();
-  assert.throws(() => s.decide(etag,approval,'reviewer'), {status:409});
+  await assert.rejects(s.decide(etag,approval,'reviewer'), {status:409});
   await assert.rejects(s.submit(etag,JSON.stringify({spec:proposal}),'publisher'), {status:409});
   await assert.rejects(s.submit(etag,JSON.stringify({spec:compatible}),'reviewer'), {status:403});
   assert.equal(s.state().data.events.length,1);
@@ -30,9 +30,9 @@ test('decisions do not follow a new proposal; old tokens are stale even on the s
   const s = openStore(':memory:',seed);
   t.after(() => s.close());
   const submitted = await s.submit(s.state().etag,JSON.stringify({spec:compatible}),'publisher');
-  const decided = s.decide(submitted.etag,approval,'reviewer');
+  const decided = await s.decide(submitted.etag,approval,'reviewer');
   await assert.rejects(s.submit(submitted.etag,JSON.stringify({spec:proposal}),'publisher'),{status:412});
-  assert.throws(() => s.decide(decided.etag,approval,'reviewer'),{status:409});
+  await assert.rejects(s.decide(decided.etag,approval,'reviewer'),{status:409});
   const next = await s.submit(decided.etag,JSON.stringify({spec:proposal}),'publisher');
   assert.equal(next.data.decision,'submitted');
   assert.equal(next.data.current.parent,2);
@@ -44,9 +44,9 @@ test('unknown results are blocked; request changes needs a note', async t => {
   const s = openStore(':memory:',seed);
   t.after(() => s.close());
   const {etag} = await s.submit(s.state().etag,JSON.stringify({spec:{...proposal,openapi:'3.1.0'}}),'publisher');
-  assert.throws(() => s.decide(etag,approval,'reviewer'),{status:409});
-  assert.throws(() => s.decide(etag,{kind:'changes_requested',note:'   '},'reviewer'));
-  const next = s.decide(etag,{kind:'changes_requested',note:'Check version'},'reviewer');
+  await assert.rejects(s.decide(etag,approval,'reviewer'),{status:409});
+  await assert.rejects(s.decide(etag,{kind:'changes_requested',note:'   '},'reviewer'));
+  const next = await s.decide(etag,{kind:'changes_requested',note:'Check version'},'reviewer');
   assert.equal(next.data.events[0].note,'Check version');
 });
 
@@ -71,4 +71,9 @@ test('two independent SQLite connections race from the same head and reopen with
     assert.equal(reopened.state().data.current.id,2);
     assert.notEqual(reopened.state().data.decision,'submitted');
   } finally { reopened.close(); }
+});
+
+test('only the SQLite busy family qualifies for a lock retry',()=>{
+  for (const code of [5,261,517,773]) assert.ok(sqliteBusy({errcode:code}));
+  for (const error of [Error('busy'),{errcode:6},{errcode:19},{errcode:2067}]) assert.equal(sqliteBusy(error),false);
 });

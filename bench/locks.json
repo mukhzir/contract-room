@@ -1,0 +1,631 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "rounds": 5,
+  "probeOffsetMs": 50,
+  "baseline": "b39578d926d53a982d8de0e0e745f61c6c4ba1a4",
+  "trials": [
+    {
+      "implementation": "control",
+      "samples": [
+        {
+          "holdMs": 0,
+          "signalMs": 2,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 24.23,
+          "reviewMs": 20.574,
+          "healthMs": 20.275,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 7,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 476.351,
+          "reviewMs": 423.823,
+          "healthMs": 421.436,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2301,
+          "status": 503,
+          "decisionMs": 2033.912,
+          "reviewMs": 1976.105,
+          "healthMs": 1977.071,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 9.324,
+          "reviewMs": 4.15,
+          "healthMs": 5.95,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 0,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 441.902,
+          "reviewMs": 389.61,
+          "healthMs": 389.46,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 2,
+          "releasedMs": 2304,
+          "status": 503,
+          "decisionMs": 2019.197,
+          "reviewMs": 1969.968,
+          "healthMs": 1970.901,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 4.329,
+          "reviewMs": 3.361,
+          "healthMs": 3.408,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 400,
+          "status": 200,
+          "decisionMs": 437.829,
+          "reviewMs": 430.991,
+          "healthMs": 433.047,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 5,
+          "releasedMs": 2300,
+          "status": 503,
+          "decisionMs": 2030.759,
+          "reviewMs": 1981.606,
+          "healthMs": 1981.728,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 5.717,
+          "reviewMs": 6.081,
+          "healthMs": 7.815,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 3,
+          "releasedMs": 400,
+          "status": 200,
+          "decisionMs": 443.562,
+          "reviewMs": 390.677,
+          "healthMs": 389.581,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 2,
+          "releasedMs": 2307,
+          "status": 503,
+          "decisionMs": 2057.727,
+          "reviewMs": 2001.544,
+          "healthMs": 2001.401,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 2,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 9.617,
+          "reviewMs": 3.659,
+          "healthMs": 5.051,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 0,
+          "releasedMs": 400,
+          "status": 200,
+          "decisionMs": 436.92,
+          "reviewMs": 385.423,
+          "healthMs": 385.557,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 0,
+          "releasedMs": 2301,
+          "status": 503,
+          "decisionMs": 2016.051,
+          "reviewMs": 1965.538,
+          "healthMs": 1965.65,
+          "readBeforeDecision": true
+        }
+      ]
+    },
+    {
+      "implementation": "fixed",
+      "samples": [
+        {
+          "holdMs": 0,
+          "signalMs": 7,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 37.083,
+          "reviewMs": 31.505,
+          "healthMs": 41.959,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 13,
+          "releasedMs": 402,
+          "status": 200,
+          "decisionMs": 533.051,
+          "reviewMs": 55.903,
+          "healthMs": 85.871,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2305,
+          "status": 503,
+          "decisionMs": 783.119,
+          "reviewMs": 13.454,
+          "healthMs": 15.493,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 46.168,
+          "reviewMs": 13.062,
+          "healthMs": 13.341,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 411,
+          "status": 200,
+          "decisionMs": 477.158,
+          "reviewMs": 16.987,
+          "healthMs": 17.161,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2301,
+          "status": 503,
+          "decisionMs": 785.649,
+          "reviewMs": 47.58,
+          "healthMs": 37.93,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 3,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 12.018,
+          "reviewMs": 7.192,
+          "healthMs": 19.715,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 0,
+          "releasedMs": 400,
+          "status": 200,
+          "decisionMs": 472.413,
+          "reviewMs": 10.019,
+          "healthMs": 10.026,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 2,
+          "releasedMs": 2303,
+          "status": 503,
+          "decisionMs": 1010.233,
+          "reviewMs": 13.716,
+          "healthMs": 17.994,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 5,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 36.361,
+          "reviewMs": 14.997,
+          "healthMs": 31.84,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 0,
+          "releasedMs": 409,
+          "status": 200,
+          "decisionMs": 525.401,
+          "reviewMs": 4.69,
+          "healthMs": 5.078,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2313,
+          "status": 503,
+          "decisionMs": 771.066,
+          "reviewMs": 7.095,
+          "healthMs": 7.147,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 27.897,
+          "reviewMs": 3.346,
+          "healthMs": 7.149,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 8,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 481.289,
+          "reviewMs": 8.786,
+          "healthMs": 8.356,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 2,
+          "releasedMs": 2304,
+          "status": 503,
+          "decisionMs": 783.621,
+          "reviewMs": 14.323,
+          "healthMs": 15.668,
+          "readBeforeDecision": true
+        }
+      ]
+    },
+    {
+      "implementation": "fixed",
+      "samples": [
+        {
+          "holdMs": 0,
+          "signalMs": 9,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 67.929,
+          "reviewMs": 18.722,
+          "healthMs": 28.839,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 10,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 469.374,
+          "reviewMs": 18.96,
+          "healthMs": 17.558,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 0,
+          "releasedMs": 2301,
+          "status": 503,
+          "decisionMs": 767.071,
+          "reviewMs": 5.047,
+          "healthMs": 6.865,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 2,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 30.333,
+          "reviewMs": 8.113,
+          "healthMs": 9.533,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 402,
+          "status": 200,
+          "decisionMs": 487.685,
+          "reviewMs": 7.284,
+          "healthMs": 5.373,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 0,
+          "releasedMs": 2308,
+          "status": 503,
+          "decisionMs": 783.078,
+          "reviewMs": 2.41,
+          "healthMs": 2.954,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 2,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 53.445,
+          "reviewMs": 13.188,
+          "healthMs": 14.808,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 7,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 474.814,
+          "reviewMs": 6.458,
+          "healthMs": 5.367,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2302,
+          "status": 503,
+          "decisionMs": 841.652,
+          "reviewMs": 14.478,
+          "healthMs": 12.386,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 7.495,
+          "reviewMs": 3.138,
+          "healthMs": 6.614,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 400,
+          "status": 200,
+          "decisionMs": 509.762,
+          "reviewMs": 4.938,
+          "healthMs": 2.328,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 2,
+          "releasedMs": 2308,
+          "status": 503,
+          "decisionMs": 769.604,
+          "reviewMs": 6.684,
+          "healthMs": 6.919,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 2,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 6.363,
+          "reviewMs": 4.847,
+          "healthMs": 5.284,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 400,
+          "status": 200,
+          "decisionMs": 467.522,
+          "reviewMs": 6.072,
+          "healthMs": 8.033,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2302,
+          "status": 503,
+          "decisionMs": 812.062,
+          "reviewMs": 4.917,
+          "healthMs": 6.737,
+          "readBeforeDecision": true
+        }
+      ]
+    },
+    {
+      "implementation": "control",
+      "samples": [
+        {
+          "holdMs": 0,
+          "signalMs": 13,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 112.366,
+          "reviewMs": 46.092,
+          "healthMs": 47.597,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 4,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 512.376,
+          "reviewMs": 416.429,
+          "healthMs": 425.375,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 6,
+          "releasedMs": 2299,
+          "status": 503,
+          "decisionMs": 2070.933,
+          "reviewMs": 2025.286,
+          "healthMs": 2025.388,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 6,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 16.404,
+          "reviewMs": 25.836,
+          "healthMs": 30.146,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 4,
+          "releasedMs": 404,
+          "status": 200,
+          "decisionMs": 481.473,
+          "reviewMs": 420.68,
+          "healthMs": 402.896,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 5,
+          "releasedMs": 2301,
+          "status": 503,
+          "decisionMs": 2166.648,
+          "reviewMs": 2132.196,
+          "healthMs": 2140.545,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 14.186,
+          "reviewMs": 35.259,
+          "healthMs": 41.528,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 2,
+          "releasedMs": 419,
+          "status": 200,
+          "decisionMs": 450.124,
+          "reviewMs": 393.753,
+          "healthMs": 393.917,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2301,
+          "status": 503,
+          "decisionMs": 2195.139,
+          "reviewMs": 2163.216,
+          "healthMs": 2163.146,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 1,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 6.485,
+          "reviewMs": 2.327,
+          "healthMs": 4.574,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 430,
+          "status": 200,
+          "decisionMs": 488.08,
+          "reviewMs": 462.135,
+          "healthMs": 462.405,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2369,
+          "status": 503,
+          "decisionMs": 2449.028,
+          "reviewMs": 2394.92,
+          "healthMs": 2397.176,
+          "readBeforeDecision": true
+        },
+        {
+          "holdMs": 0,
+          "signalMs": 3,
+          "releasedMs": 0,
+          "status": 200,
+          "decisionMs": 31.674,
+          "reviewMs": 16.126,
+          "healthMs": 13.528,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 400,
+          "signalMs": 1,
+          "releasedMs": 401,
+          "status": 200,
+          "decisionMs": 444.223,
+          "reviewMs": 391.326,
+          "healthMs": 390.618,
+          "readBeforeDecision": false
+        },
+        {
+          "holdMs": 2300,
+          "signalMs": 1,
+          "releasedMs": 2303,
+          "status": 503,
+          "decisionMs": 2143.947,
+          "reviewMs": 2082.922,
+          "healthMs": 2086.184,
+          "readBeforeDecision": true
+        }
+      ]
+    }
+  ]
+}
