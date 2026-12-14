@@ -36,11 +36,32 @@ Only one PUT comparison can run per room process. A second current submission, w
 
 ## Input subset and bounds
 
-- OpenAPI 3.0.x JSON with a title and version. Literal paths only, using GET, POST, PUT, PATCH or DELETE. Exactly one JSON 200 response per operation. Request bodies, if present, must be required JSON. A removed request body has unspecified acceptance and blocks a clear result.
+- OpenAPI 3.0.x JSON with a title and version. Literal paths only, using GET, POST, PUT, PATCH or DELETE. Each operation must declare JSON responses for 200, 201 or both. Codes outside this set, ranges, default responses, headers and alternate media types remain unsupported. Request bodies, if present, must be required JSON. A removed request body has unspecified acceptance and blocks a clear result.
 - Objects with named properties, declared required fields and boolean additionalProperties, arrays with one item schema, string, integer, number and boolean. Local component schema references resolve without fetching URLs. Recursive references, parameters, unions, enums, nullability, security definitions and unrecognized comparison keywords block a clear result. Titles, descriptions, examples and unused schema definitions are outside the wire comparison.
 - Unsupported baseline features prevent initialization. An unsupported candidate gives an unknown report or an input error. An unknown report may stop at the first unsupported feature. A clear report covers the stated wire subset only. It cannot predict business logic, actual server behavior or hidden client assumptions.
 - Maximum 1 MiB per CLI file or HTTP request including its wrapper. JSON nesting 60, schema depth 16, 5,000 expanded schema nodes per document and 1,000 operations. Reports stop after 40 findings or 500,000 serialized JavaScript string units across findings. A single finding above 250,000 units is rejected. Truncation preserves the blocking verdict.
-- Up to 100 clients, each with a unique name, 1–100 baseline operations in uses and up to 20 optional response checks. Each check names an operation, an escaped JSON pointer through required object keys and the baseline primitive type. The engine checks the relevant pointer or affected descendants against the example. A client with no failing check may still be affected.
+- Up to 100 clients, each with a unique name, 1–100 baseline operations in uses and up to 20 optional response checks. Each check names an operation, an escaped JSON pointer through required object keys and the baseline primitive type. The optional numeric responseStatus selects one declared baseline status and defaults to 200. The engine checks matching pointers or descendants only on that status. A client with no failing check may still be affected.
 - A finding reports operation, side, rule, pointer relative to the example body, before and after, example, route consumers and failedChecks. An empty pointer denotes the root. For absent bodies the example is null. Array examples use index zero. The examples are synthetic and may demonstrate several changes at once.
+
+## How response codes affect review
+
+Each response finding includes a numeric `responseStatus` and its JSON `example`. The `status` field on the report still describes the comparison verdict. A new response code produces rule `status`, an empty pointer, the baseline and proposed status lists as strings, and an example from that new schema. Requests have no response status. Historical response findings without this field describe HTTP 200. Opening an old room preserves its original reports, including earlier unknown verdicts.
+
+A check applies to exactly one response. For an operation with two success codes, use two checks when the client relies on the same field in both. A 201-only baseline requires an explicit 201 for each check. Omit checks if only route usage is known. An unexpected status blocks approval independently of client field checks.
+
+```json
+[
+  {
+    "name": "Register",
+    "uses": ["POST /receipts"],
+    "checks": [
+      {"operation":"POST /receipts","pointer":"/id","type":"string"},
+      {"operation":"POST /receipts","responseStatus":201,"pointer":"/id","type":"string"}
+    ]
+  }
+]
+```
+
+Use [the two-status receipt contract](../examples/receipt-created.json) as the baseline for these checks. Unknown or string-valued status selectors are invalid.
 
 See [the sample consumer declarations](../examples/consumers.json). The CLI prints a JSON report and exits 0 for clear, 1 for breaking, and 2 for unknown or invalid. Invalid inputs can instead produce a diagnostic on stderr.

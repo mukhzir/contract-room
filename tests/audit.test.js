@@ -56,7 +56,7 @@ test('counts all eight methods, shared parameters and several blockers once per 
   assert.deepEqual(result.responseStatuses,{200:8,201:1,400:1,500:1,default:1});
   assert.deepEqual(result.operationBlockers,{
     nonliteralPath:4,parameters:4,method:3,security:1,optionalRequest:1,
-    non200Responses:1,'response.default':1,'response.otherSuccess':1,'response.errorStatus':1
+    unsupportedResponseStatus:1,'response.default':1,'response.errorStatus':1
   });
   assert.ok(!Object.hasOwn(result,'locations'));
 });
@@ -96,7 +96,7 @@ test('remote and file references are reported without I/O',async t=>{
   assert.equal(requests,0);
 });
 
-test('missing JSON, missing 200, invalid schemas and unsupported media cannot imply support',()=>{
+test('missing JSON, missing supported status, invalid schemas and unsupported media cannot imply support',()=>{
   const result = auditDocument(doc({
     '/a':{get:{responses:{204:{description:'No content'}}}},
     '/b':{post:{requestBody:{required:true,content:{'text/plain':{}}},responses:{200:json(null)}}},
@@ -106,7 +106,7 @@ test('missing JSON, missing 200, invalid schemas and unsupported media cannot im
   }));
   assert.equal(result.compiles,false);
   assert.equal(result.supportedInIsolation,0);
-  assert.deepEqual(result.operationBlockers,{missing200:1,non200Responses:1,'response.otherSuccess':1,
+  assert.deepEqual(result.operationBlockers,{missingSupportedStatus:1,unsupportedResponseStatus:1,'response.otherSuccess':1,
     missingJson:1,otherMedia:1,missingOrInvalidSchema:1,otherCompilerRejection:1,nonSchemaReference:1,
     missingOrInvalidResponses:1});
 });

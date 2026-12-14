@@ -135,3 +135,31 @@ test('CLI supplies distinct machine-readable outcomes', () => {
   assert.equal(spawnSync(process.execPath,[...args,'examples/proposal.json']).status,1);
   assert.equal(spawnSync(process.execPath,[...args,'examples/consumers.json']).status,2);
 });
+
+test('independent interpreter checks 2,304 ordered response-set pairs and replays every witness',()=>{
+  const schemas = [undefined,text,{type:'boolean'},{type:'number'},{type:'integer'},
+    field(text,true),field({type:'integer'},true)];
+  const values = ['ok',true,1,1.5,{x:'ok'},{x:1}];
+  const contracts = [];
+  const response = schema => ({description:'OK',content:{'application/json':{schema}}});
+  for (const ok of schemas) for (const created of schemas) {
+    if (!ok && !created) continue;
+    const document = doc(text);
+    document.paths['/a'].get.responses = {
+      ...(ok && {200:response(ok)}),...(created && {201:response(created)})
+    };
+    contracts.push({document,allows(code,value) {
+      const schema = code === 200 ? ok : code === 201 ? created : undefined;
+      return !!schema && accepts(schema,value);
+    }});
+  }
+  assert.equal(contracts.length,48);
+  for (const before of contracts) for (const after of contracts) {
+    const separates = (code,x) => after.allows(code,x) && !before.allows(code,x);
+    const breaking = [200,201].some(code=>values.some(x=>separates(code,x)));
+    const report = analyze(before.document,after.document);
+    assert.equal(report.status,breaking ? 'breaking' : 'clear');
+    assert.equal(report.findings.length > 0,breaking);
+    for (const f of report.findings) assert.ok(separates(f.responseStatus,f.example),JSON.stringify(f));
+  }
+});

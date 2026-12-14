@@ -32,11 +32,11 @@ async function main() {
       store.close();
     }
   }
-  async function checkWidths(page) {
+  async function checkWidths(page,capture=false) {
     for (const width of [1360,1024,768,390,320]) {
       await page.setViewportSize({width,height:900});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'overflow at ' + width);
-      if (process.env.CAPTURE && [1360,390].includes(width)) {
+      if (capture && process.env.CAPTURE && [1360,390].includes(width)) {
         await page.screenshot({path:'docs/review-'+width+'.png',fullPage:true});
       }
     }
@@ -47,7 +47,7 @@ async function main() {
       await page.waitForSelector('.field');
       assert.equal(await page.locator('.finding').count(),3);
       assert.equal(await page.textContent('.failed'),'Expected string, got integer');
-      await checkWidths(page);
+      await checkWidths(page,true);
       await page.click('[data-filter=request]');
       assert.equal(await page.textContent('.field'),'/region');
       await page.click('[data-filter=all]');
@@ -73,6 +73,17 @@ async function main() {
       await page.click('#approve');
       await page.click('#confirm');
       await page.waitForSelector('#revision:has-text("Approved")');
+      const candidate = structuredClone(seed().baseline);
+      const responses = candidate.paths['/shipments'].post.responses;
+      responses[201] = responses[200];
+      await page.click('#publish');
+      await page.fill('#spec',JSON.stringify(candidate));
+      await page.click('#editor .primary');
+      await page.waitForSelector('.field:has-text("HTTP 201")');
+      assert.equal(await page.textContent('.finding small'),'Response 201');
+      assert.equal(await page.textContent('.example h3'),'Proposed HTTP 201 response');
+      assert.ok(await page.isHidden('#approve'));
+      assert.equal(await page.locator('.failed').count(),0);
       console.log('Demo, responsive layout, note escaping, revision history and approval passed.');
     });
     await run(false, async (url,writer,reader) => {
@@ -112,7 +123,32 @@ async function main() {
       await p.waitForFunction(()=>document.querySelector('#spec').value.includes('timezone'));
       await p.click('#editor .primary');
       await p.waitForSelector('.clear');
-      console.log('Offline comparison passed.');
+      await p.click('#publish');
+      await p.click('#created');
+      await p.click('#editor .primary');
+      await p.waitForSelector('.field:has-text("HTTP 201")');
+      assert.equal(await p.textContent('.finding-label span'),'New status code');
+      assert.match(await p.textContent('.example .code'),/"id": "example"/);
+      await checkWidths(p);
+      await p.click('#publish');
+      const base = JSON.parse(await p.inputValue('#spec'));
+      const proposal = structuredClone(base);
+      proposal.components.schemas = {Receipt:base.components.schemas.Receipt,Alternate:{type:'object',
+        properties:{id:{type:'integer'}},required:['id']}};
+      proposal.paths['/receipts'].post.responses[201].content['application/json'].schema = {
+        $ref:'#/components/schemas/Alternate'
+      };
+      await p.fill('#base',JSON.stringify(base));
+      await p.fill('#spec',JSON.stringify(proposal));
+      await p.fill('#consumers',JSON.stringify([{name:'Register',uses:['POST /receipts'],
+        checks:[{operation:'POST /receipts',responseStatus:201,pointer:'/id',type:'string'}]}]));
+      await p.click('#editor .primary');
+      await p.waitForSelector('.failed');
+      assert.equal(await p.textContent('.failed'),'Expected string, got integer');
+      assert.equal(await p.textContent('.example h3'),'Proposed HTTP 201 response');
+      await p.click('#reset');
+      assert.equal(await p.textContent('.example h3'),'Proposed HTTP 200 response');
+      console.log('Offline comparison, new status and status-specific checks passed.');
     }
     assert.deepEqual(faults,[]);
   } finally { await browser.close(); }

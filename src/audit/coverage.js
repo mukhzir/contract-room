@@ -1,4 +1,4 @@
-import {compile, escapePart, Invalid, isMap, requireInput, Unsupported} from '../core/input.js';
+import {compile, escapePart, Invalid, isMap, requireInput, responseCodes, Unsupported} from '../core/input.js';
 
 const methods = ['get','put','post','patch','delete','head','options','trace'];
 const standard = ['summary','description','operationId','tags','responses','requestBody'];
@@ -89,19 +89,23 @@ function inspectBodies(operation, schemas, found) {
   if (Object.hasOwn(operation,'requestBody')) body(operation.requestBody,true);
   const responses = operation.responses;
   if (!isMap(responses)) return found.add('missingOrInvalidResponses');
+  let hasSupportedStatus = false;
   for (const status of Object.keys(responses)) {
-    if (status === '200') continue;
+    if (responseCodes.includes(status)) {
+      hasSupportedStatus = true;
+      body(responses[status],false);
+      continue;
+    }
     if (status.startsWith('x-')) {
       found.add('extension');
       continue;
     }
-    found.add('non200Responses');
+    found.add('unsupportedResponseStatus');
     if (status === 'default') found.add('response.default');
     else if (/^2(\d\d|XX)$/.test(status)) found.add('response.otherSuccess');
     else if (/^[45](\d\d|XX)$/.test(status)) found.add('response.errorStatus');
   }
-  if (Object.hasOwn(responses,'200')) body(responses['200'],false);
-  else found.add('missing200');
+  if (!hasSupportedStatus) found.add('missingSupportedStatus');
 }
 
 function ranked(counts) {

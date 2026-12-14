@@ -23,7 +23,7 @@ node --input-type=module -e '
 node src/audit.js --details "$sample"
 ```
 
-Expect exit 1 and the pointer `/paths/~1tracking/get` with both `non200Responses` and `response.errorStatus`. The other two operations still compile in isolation.
+Expect exit 1 and the pointer `/paths/~1tracking/get` with both `unsupportedResponseStatus` and `response.errorStatus`. The other two operations still compile in isolation.
 
 | Exit | Meaning |
 | --- | --- |
@@ -39,20 +39,20 @@ Results follow argument order. Each file includes the SHA-256 of its original by
 
 - **compiledDocuments** counts unchanged inputs accepted by the [production compiler](../src/core/input.js). Only this result determines whether the document fits the supported subset.
 - **supportedInIsolation** counts operations that compile alone with their path-level fields, API version, info and component schemas. Other operations and document-wide features such as security declarations are omitted for this diagnostic. A positive count does not authorize importing a partial contract.
-- **documentFeatures** counts each observed feature once per file. **operationBlockers** counts each category once per rejected operation. Categories overlap. A single GET with three error statuses and a query parameter counts once each toward non-200 responses, error statuses and parameters. **responseStatuses** includes declared codes across all explicit operations.
-- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 responses. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
+- **documentFeatures** counts each observed feature once per file. **operationBlockers** counts each category once per rejected operation. Categories overlap. A single GET with three error statuses and a query parameter counts once each toward unsupported response statuses, error statuses and parameters. **responseStatuses** includes declared codes across all explicit operations.
+- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 and 201 responses. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
 - The inventory identifies overlapping obstacles. It cannot predict how many operations will compile after adding one feature. The comparison CLI, service and browser never use the diagnostic projections to make decisions.
 
 ## Public sample · December 14, 2026
 
 **0 of 10 documents and 0 of 88 isolated operations compiled.** Every document declared security features outside the subset. Even without those document-level fields, each operation had another obstacle. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
 
-| Source | Files | Operations | Non-200 responses | Parameters | Extensions | Declares 201 |
+| Source | Files | Operations | Unsupported statuses | Parameters | Extensions | Declares 201 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Kubernetes](https://github.com/kubernetes/kubernetes/tree/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3) | 4 | 29 | 29 | 25 | 28 | 8 |
 | [PayPal](https://github.com/paypal/paypal-rest-api-specifications/tree/1d6f9b9ef2c04cac3e06762addbcb02c5cf93a01/openapi) | 3 | 22 | 22 | 16 | 5 | 3 |
-| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 19 | 26 | 33 | 7 |
-| Total | 10 | 88 | 70 | 67 | 66 | 18 |
+| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 13 | 26 | 33 | 7 |
+| Total | 10 | 88 | 64 | 67 | 66 | 18 |
 
 We chose first-party JSON files with stable Git revisions and published licenses, small enough to process without splitting or conversion. The sample covers discovery, version information, autoscaling, events, product catalogs, webhooks, transaction reporting, accounts, lookups and monitoring. We excluded YAML, Swagger 2, OpenAPI 3.1, oversized files and training examples. The sample is deliberately small. Repeated conventions within each provider influence the totals. These rates apply only to these files.
 
@@ -73,6 +73,8 @@ node bench/corpus.js "$corpus"
 
 The last command runs entirely offline. Exit 0 means all hashes and the full [saved report](../bench/openapi-results.json) match, including unsupported results. A mismatch exits 2. CI verifies the report against its manifest and synthetic cases without downloading public documents.
 
-## Next rule to test
+## Effect of supporting HTTP 201
 
-[Issue 8](https://github.com/mukhzir/contract-room/issues/8) proposes explicit JSON 201 responses. Eighteen operations across all three providers declare 201. Treat the status and body as a pair. If an existing client accepts both 200 and 201 with a string ID, narrowing the response to 201 with a string ID preserves compatibility. If the client accepts only 200, adding 201 breaks that guarantee even with exactly the same JSON. A witness must include the new status. Other response codes, default responses and unsupported features must continue to block approval.
+The [original audit](https://github.com/mukhzir/contract-room/blob/2bd12314a8b5898d72b3186cc6e5683555a64ea2/bench/openapi-results.json) counted 70 operations with a response beyond HTTP 200. With HTTP 201 supported, 64 still have unsupported status codes, ranges or a default response. The six operations that cleared this particular hurdle all have other blockers. Examining 201 bodies also reveals additional schema constraints. For example, the count of operations with schema formats rose from 42 to 46.
+
+The diagnostic names changed from `non200Responses` and `missing200` to `unsupportedResponseStatus` and `missingSupportedStatus`. Status frequencies still include all explicit responses. [Query parameter support](https://github.com/mukhzir/contract-room/issues/10) is the next proposed extension.
