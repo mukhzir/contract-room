@@ -6,7 +6,7 @@ const store = openStore(path);
 parentPort.postMessage('ready');
 parentPort.once('message', () => {
   try {
-    store.change('POST',etag,{kind,note:'Review result'},'reviewer');
+    store.decide(etag,{kind,note:'Review result'},'reviewer');
     parentPort.postMessage(200);
   } catch (e) {
     parentPort.postMessage(e.status);

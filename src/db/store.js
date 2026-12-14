@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {createHash, randomUUID} from 'node:crypto';
 import {analyze} from '../core/compare.js';
+import {createComparator} from '../comparator.js';
 import {isMap, requireInput} from '../core/input.js';
 
 export class Conflict extends Error {
@@ -14,7 +15,7 @@ export class Conflict extends Error {
 const hash = text => createHash('sha256').update(text).digest('hex');
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
-export function openStore(path, seed) {
+export function openStore(path, seed, makeComparator=createComparator) {
   const db = new DatabaseSync(path);
   function transaction(fn) {
     db.exec('BEGIN IMMEDIATE');
@@ -27,15 +28,14 @@ export function openStore(path, seed) {
       throw e;
     }
   }
-  function insert(parent, spec, report, actor) {
-    const json = JSON.stringify(spec);
+  function insert(parent, json, report, actor) {
     const digest = hash(json);
     if (parent && db.prepare('SELECT digest FROM revisions WHERE id=?').get(parent).digest === digest) {
       throw new Conflict(409, 'This proposal is already current.');
     }
     const {lastInsertRowid} = db.prepare(
       'INSERT INTO revisions(parent,digest,spec,report) VALUES(?,?,?,?)'
-    ).run(parent,digest,json,JSON.stringify(report));
+    ).run(parent,digest,json,report);
     db.prepare("INSERT INTO events(revision,kind,actor,note) VALUES(?,'submitted',?,'')").run(lastInsertRowid,actor);
   }
   let room;
@@ -50,7 +50,7 @@ export function openStore(path, seed) {
       const report = analyze(baseline, proposal, consumers);
       db.exec(schema);
       db.prepare('INSERT INTO room VALUES(1,?,?,?)').run(randomUUID(),JSON.stringify(baseline),JSON.stringify(consumers));
-      insert(null,proposal,report,'publisher');
+      insert(null,JSON.stringify(proposal),JSON.stringify(report),'publisher');
     });
     room = db.prepare('SELECT * FROM room WHERE id=1').get();
     requireInput(room, 'Missing room.');
@@ -60,6 +60,7 @@ export function openStore(path, seed) {
   }
   const baseline = JSON.parse(room.baseline);
   const consumers = JSON.parse(room.consumers);
+  const comparator = makeComparator({baseline,consumers});
   const latest = db.prepare('SELECT * FROM events ORDER BY seq DESC LIMIT 1');
   const history = db.prepare('SELECT * FROM events ORDER BY seq DESC LIMIT 30');
   const find = db.prepare('SELECT * FROM revisions WHERE id=?');
@@ -80,37 +81,47 @@ export function openStore(path, seed) {
       current, events, decision:head.kind};
     return {etag,data};
   }
-  function change(method, expected, body, role) {
-    requireInput(isMap(body),'Expected a JSON object.');
+  function authorize(expected,role,needed) {
     if (!expected) throw new Conflict(428, 'Send the current ETag in If-Match.');
-    const submit = method === 'PUT';
-    const needed = submit ? 'publisher' : 'reviewer';
     if (role !== needed && role !== 'demo') throw new Conflict(403,'Requires the ' + needed + ' role.');
-    // Keep comparison outside the lock. The baseline is frozen at initialization.
-    let report;
-    if (submit) {
-      requireInput(isMap(body.spec?.info) && typeof body.spec.info.version === 'string', 'Expected spec with info.version.');
-      report = analyze(baseline,body.spec,consumers);
-    } else {
-      requireInput(['approved','changes_requested'].includes(body.kind), 'Invalid decision.');
-      requireInput(typeof body.note === 'string' && body.note.length <= 500 &&
-        (body.kind === 'approved' || body.note.trim()), 'Provide a review note of up to 500 characters.');
-    }
+  }
+  function currentHead(expected) {
+    const head = latest.get();
+    if (expected !== tag(head)) throw new Conflict(412,'The review changed. Load the current revision before continuing.');
+    return head;
+  }
+  function commit(expected,write) {
     return transaction(() => {
-      const head = latest.get();
-      if (expected !== tag(head)) throw new Conflict(412,'The review changed. Load the current revision before continuing.');
-      if (submit) insert(head.revision,body.spec,report,role);
-      else {
-        if (head.kind !== 'submitted') throw new Conflict(409,'This revision already has a decision.');
-        if (body.kind === 'approved' && revision(head.revision).report.status !== 'clear') {
-          throw new Conflict(409, 'Resolve all breaking and unverified changes before approval.');
-        }
-        db.prepare('INSERT INTO events(revision,kind,actor,note) VALUES(?,?,?,?)')
-          .run(head.revision,body.kind,role,body.note.trim());
-      }
+      write(currentHead(expected));
       return state();
     });
   }
-  return {state, change, revision, baseline:() => structuredClone(baseline),
-    ping:() => latest.get().seq, close:() => db.close()};
+  async function submit(expected,text,role) {
+    authorize(expected,role,'publisher');
+    currentHead(expected); // Avoid spending the only slot on an already stale proposal.
+    // No SQLite lock spans the worker round trip. A decision may win while we wait.
+    const {json,report} = await comparator.run(text);
+    return commit(expected,head => insert(head.revision,json,report,role));
+  }
+  function decide(expected,body,role) {
+    authorize(expected,role,'reviewer');
+    requireInput(isMap(body),'Expected a JSON object.');
+    requireInput(['approved','changes_requested'].includes(body.kind), 'Invalid decision.');
+    requireInput(typeof body.note === 'string' && body.note.length <= 500 &&
+      (body.kind === 'approved' || body.note.trim()), 'Provide a review note of up to 500 characters.');
+    return commit(expected,head => {
+      if (head.kind !== 'submitted') throw new Conflict(409,'This revision already has a decision.');
+      if (body.kind === 'approved' && revision(head.revision).report.status !== 'clear') {
+        throw new Conflict(409, 'Resolve all breaking and unverified changes before approval.');
+      }
+      db.prepare('INSERT INTO events(revision,kind,actor,note) VALUES(?,?,?,?)')
+        .run(head.revision,body.kind,role,body.note.trim());
+    });
+  }
+  function close() {
+    comparator.close();
+    db.close();
+  }
+  return {state, submit, decide, revision, baseline:() => structuredClone(baseline),
+    ping:() => latest.get().seq, close};
 }

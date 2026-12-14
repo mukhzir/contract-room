@@ -30,9 +30,9 @@ function fixture(t) {
 test('restored HTTP room rejects stale decisions and submissions at the same sequence', async t => {
   const {file,dest} = fixture(t);
   const original = openStore(file,seed);
-  const changes = original.change('POST',original.state().etag,
+  const changes = original.decide(original.state().etag,
     {kind:'changes_requested',note:'Retain ETA.'},'reviewer');
-  const saved = original.change('PUT',changes.etag,{spec:compatible},'publisher');
+  const saved = await original.submit(changes.etag,JSON.stringify({spec:compatible}),'publisher');
   const previous = original.revision(1);
   original.close();
   const bytes = readFileSync(file);
@@ -77,11 +77,11 @@ test('restored HTTP room rejects stale decisions and submissions at the same seq
   assert.deepEqual(readFileSync(file),bytes);
 });
 
-test('replays a frozen WAL on a private copy and rotates independently on each restore', t => {
+test('replays a frozen WAL on a private copy and rotates independently on each restore', async t => {
   const {file,dest,dir} = fixture(t);
   const live = join(dir,'fixture.db');
   const s = openStore(live,seed);
-  const saved = s.change('PUT',s.state().etag,{spec:compatible},'publisher');
+  const saved = await s.submit(s.state().etag,JSON.stringify({spec:compatible}),'publisher');
   // Sole writer is idle. Capture a fixture with committed frames before close checkpoints it.
   try {
     for (const suffix of ['','-wal']) copyFileSync(live + suffix,file + suffix);
@@ -103,7 +103,7 @@ test('replays a frozen WAL on a private copy and rotates independently on each r
   assert.equal(existsSync(file + '-shm'),false);
 });
 
-test('refuses existing paths, missing, corrupt, unsupported and inconsistent backups', t => {
+test('refuses existing paths, missing, corrupt, unsupported and inconsistent backups', async t => {
   const {dir,file,dest} = fixture(t);
   assert.equal(run().status,2);
   assert.equal(run(file,dest).status,1);

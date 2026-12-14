@@ -10,9 +10,9 @@
 
 ## 0.2 · Operate with competing users
 
-1. [Measure and bound contention](https://github.com/mukhzir/contract-room/issues/1). Retain the guarantee that a stale proposal cannot commit while a worker computes.
+1. Completed [mixed-load measurements and admission control](docs/mixed-workload.md). The decision race rejects a stale proposal after worker completion.
 2. Completed [offline recovery](docs/operations.md#offline-recovery-drill). A restored room has a fresh identity even when the event sequence is reused.
-3. Exercise a representative collection of public specifications. Rank unsupported features by frequency. Extend one feature at a time with negative cases, independent validation and example replay.
+3. [Measure coverage on pinned public specifications](https://github.com/mukhzir/contract-room/issues/6). Rank unsupported features by frequency. Extend one feature at a time with negative cases, independent validation and example replay.
 
 ## Later release decisions
 

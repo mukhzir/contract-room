@@ -4,6 +4,8 @@ import {once} from 'node:events';
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
+import {Worker} from 'node:worker_threads';
+import {createComparator} from '../src/comparator.js';
 import {openStore} from '../src/db/store.js';
 import {apiServer,credentials} from '../src/http.js';
 import baseline from '../examples/baseline.json' with {type:'json'};
@@ -15,9 +17,9 @@ const secret = () => randomBytes(32).toString('base64url');
 const writer = secret(), reader = secret();
 const approval = {kind:'approved',note:'OK'};
 
-async function setup(t) {
+async function setup(t,makeComparator) {
   const log = [];
-  const store = openStore(':memory:',()=>({baseline,proposal,consumers}));
+  const store = openStore(':memory:',()=>({baseline,proposal,consumers}),makeComparator);
   const server = apiServer(store,{auth:credentials(writer,reader),log:line=>log.push(JSON.parse(line))});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -85,3 +87,45 @@ test('demo process starts on loopback, serves the UI and refuses a foreign origi
   assert.equal((await fetch(url+'/api/session',{headers:{Origin:'http://other.example'}})).status,403);
   assert.equal((await (await fetch(url+'/api/session')).json()).role,'demo');
 });
+
+test('busy comparison leaves reads and decisions available and cannot commit over a decision',
+  {timeout:15000}, async t => {
+    const gate = new Int32Array(new SharedArrayBuffer(4));
+    const started = Promise.withResolvers();
+    const {call} = await setup(t,context=>createComparator(context,{
+      spawn(data) {
+        const worker = new Worker(new URL('./held-worker.js',import.meta.url),{workerData:{...data,gate}});
+        started.resolve();
+        return worker;
+      }
+    }));
+    const tag = (await call(reader)).headers.get('etag');
+    const body = {spec:compatible};
+    const slow = call(writer,'PUT',tag,body);
+    let decision;
+    try {
+      await started.promise;
+      const busy = await call(writer,'PUT',tag,body);
+      assert.equal(busy.status,503);
+      assert.equal(busy.headers.get('retry-after'),'1');
+      assert.equal((await call(reader,'PUT',tag,body)).status,403);
+      assert.equal((await call(reader,'GET',null,undefined,'/api/review',{'If-None-Match':tag})).status,304);
+      decision = await call(reader,'POST',tag,{kind:'changes_requested',note:'Keep ETA.'});
+      assert.equal(decision.status,200);
+      assert.equal((await call(writer,'PUT',tag,body)).status,412);
+    } finally {
+      Atomics.store(gate,0,1);
+      Atomics.notify(gate,0);
+    }
+    assert.equal((await slow).status,412);
+    const current = await call(reader);
+    assert.equal(current.headers.get('etag'),decision.headers.get('etag'));
+    const state = await current.json();
+    assert.equal(state.current.id,1);
+    assert.deepEqual(state.events.map(e=>e.kind),['changes_requested','submitted']);
+    const metrics = await (await call(reader,'GET',null,undefined,'/api/metrics')).json();
+    assert.equal(metrics.comparisonUnavailable,1);
+    const next = await call(writer,'PUT',current.headers.get('etag'),body);
+    assert.equal(next.status,200);
+    assert.equal((await next.json()).current.id,2);
+  });

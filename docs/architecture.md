@@ -14,6 +14,7 @@ The tests check 40 × 40 schema pairs against a separate finite value interprete
 | --- | --- |
 | src/core/input.js | Detect duplicate JSON members, validate the supported subset, resolve local references and verify client declarations |
 | src/core/compare.js | Compare schemas, construct witnesses, evaluate client assertions and bound reports |
+| src/proposal.js, comparator.js, compare-worker.js | Parse a proposal, run the comparison in one reusable worker and return the serialized document and report together |
 | src/cli.js | Read bounded files and convey build outcomes using stdout and exit codes |
 | src/db/schema.sql, store.js | Initialize version 1, serialize writes and preserve original evidence |
 | src/http.js, main.js | Authenticate roles, enforce transport limits, serve assets, manage lifecycle and log request outcomes |
@@ -52,7 +53,7 @@ Partial unique indexes permit one submission and at most one terminal decision p
 
 ## Why a single service?
 
-ES modules share the same business logic between a CLI, Node and a browser. SQLite on local disk avoids another service and supports independent writers through a short critical section. Fixed-interval conditional reads simplify reconnects and preserve the user's view. They still cost a request every 2.5 seconds per visible tab. Synchronous comparisons block the event loop. Measure mixed traffic before increasing concurrency or moving comparison into a bounded worker pool. Multi-host writers would justify PostgreSQL and new isolation tests.
+ES modules share the same business logic between a CLI, Node and a browser. SQLite on local disk avoids another service and supports independent writers through a short critical section. Fixed-interval conditional reads simplify reconnects and preserve the user's view. They still cost a request every 2.5 seconds per visible tab. The [mixed workload](mixed-workload.md) justified a single worker. The service checks the role and tag before sending the decoded PUT body to the worker. Its context contains the frozen baseline and consumers. SQLite stays on the main thread. A failed or timed-out worker rejects its job and a later request recreates it after exit. No job is retried automatically. Large responses and synchronous SQLite calls can still delay other requests. Multi-host writers would justify PostgreSQL and new isolation tests.
 
 ## References and related tools
 
