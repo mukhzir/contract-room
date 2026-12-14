@@ -1,0 +1,60 @@
+# Design and tradeoffs
+
+## What counts as a break?
+
+For a request, find one value in the baseline schema that the proposal rejects. For a response, find one value in the proposal that the baseline rejects. A concrete witness is enough to disprove inclusion. The engine walks structure recursively and lifts each local example through its parent objects and arrays. A report can show multiple failures in the same response.
+
+For example, changing a response from number to integer narrows the range to a subset already accepted by the client. Changing a request from number to integer rejects 1.5. An optional property on an open object is subtle. The absence of a declared property does not forbid it. When a formerly unconstrained property becomes typed, null is a useful counterexample in this non-nullable subset.
+
+The tests check 40 × 40 schema pairs against a separate finite value interpreter. Every generated example in that experiment must be accepted by the source and rejected by the target. Every observed violation must lead to a blocking report. This is a regression technique with a finite domain, not a general proof.
+
+## Boundaries
+
+| Module | Responsibility |
+| --- | --- |
+| src/core/input.js | Detect duplicate JSON members, validate the supported subset, resolve local references and verify client declarations |
+| src/core/compare.js | Compare schemas, construct witnesses, evaluate client assertions and bound reports |
+| src/cli.js | Read bounded files and convey build outcomes using stdout and exit codes |
+| src/db/schema.sql, store.js | Initialize version 1, serialize writes and preserve original evidence |
+| src/http.js, main.js | Authenticate roles, enforce transport limits, serve assets, manage lifecycle and log request outcomes |
+| web/app.js, findings.js | Coordinate browser state, display client evidence and preserve drafts on conflict |
+| web/offline.html, offline.js, tools/offline.js | Package the same comparator and findings view for an offline local document |
+
+## Consistency boundary
+
+```mermaid
+sequenceDiagram
+  participant R as Reviewer
+  participant H as Service
+  participant D as SQLite
+  participant P as Publisher
+  R->>H: Read current review
+  H-->>R: Revision 1 and tag A
+  P->>H: Submit proposal with tag A
+  H->>D: Lock, compare A, insert revision and event
+  D-->>H: Commit tag B
+  H-->>P: Revision 2 and tag B
+  R->>H: Approve with tag A
+  H->>D: Lock and read latest event
+  D-->>H: Latest tag is B
+  H-->>R: 412, no decision written
+```
+
+Every mutation changes the event sequence, including a decision about the same revision. A random database identity keeps tags from colliding after a fresh initialization. Read the event list in one query and resolve its newest immutable revision. Comparison runs before the write lock because the baseline never changes. The store compares the tag again under BEGIN IMMEDIATE. Only one competing request can win. A timeout after commit is ambiguous. Fetch state before deciding whether to retry.
+
+| Table | Key and relationships | Reason |
+| --- | --- | --- |
+| room | One row, unique identity, baseline and clients as JSON | Fix the evidence context for a single API |
+| revisions | Integer ID, unique parent referencing the preceding revision, digest, document and report | Historical review reproduces the stored result |
+| events | Sequence key, revision foreign key, actor role, kind, note and UTC time | An ordered audit trail without mutable approval flags |
+
+Partial unique indexes permit one submission and at most one terminal decision per revision. Append-only triggers protect history against accidental edits through SQLite. They cannot protect against a database administrator. The history query scans the primary key backwards and returns 30 rows. Document digests use SHA-256 of the parsed, reserialized representation with member order preserved. They are neither digital signatures nor canonical semantic hashes.
+
+## Why a single service?
+
+ES modules share the same business logic between a CLI, Node and a browser. SQLite on local disk avoids another service and supports independent writers through a short critical section. Fixed-interval conditional reads simplify reconnects and preserve the user's view. They still cost a request every 2.5 seconds per visible tab. Synchronous comparisons block the event loop. Measure mixed traffic before increasing concurrency or moving comparison into a bounded worker pool. Multi-host writers would justify PostgreSQL and new isolation tests.
+
+## References and related tools
+
+- [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html) defines the input vocabulary. [RFC 9110, section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) explains conditional writes.
+- [oasdiff](https://www.oasdiff.com/) already reviews changes in pull requests. [Pact](https://docs.pact.io/) provides a larger contract testing ecosystem. This project explores how a small, local checker can turn schema differences into reproducible examples for declared clients. It does not implement Pact verification or the breadth of oasdiff rules.
