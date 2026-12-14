@@ -111,6 +111,11 @@ async function main() {
       await b.click('#changes');
       await b.fill('#note','Please keep the delivery ETA for the iOS tracker.');
       await a.click('#publish');
+      const initial = await a.inputValue('#spec');
+      await a.setInputFiles('#file',{name:'invalid.json',mimeType:'application/json',
+        buffer:Buffer.from([0x22,0xff,0x22])});
+      await a.waitForSelector('#editor [role=alert]:has-text("UTF-8")');
+      assert.equal(await a.inputValue('#spec'),initial);
       await a.setInputFiles('#file',path.resolve('examples/compatible.json'));
       await a.waitForFunction(()=>document.querySelector('#spec').value.includes('timezone'));
       await a.click('#editor .primary');

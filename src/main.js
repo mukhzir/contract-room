@@ -3,7 +3,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {apiServer, credentials} from './http.js';
 import {openStore} from './db/store.js';
-import {parse} from './core/input.js';
+import {readJSON} from './files.js';
 
 const env = process.env;
 const demo = process.argv.includes('--demo');
@@ -19,11 +19,8 @@ const auth = demo ? undefined : credentials(secret('PUBLISHER_KEY'),secret('REVI
 const db = demo ? ':memory:' : resolve(env.DATABASE || 'data/room.sqlite');
 if (!demo) mkdirSync(dirname(db),{recursive:true,mode:0o700});
 const store = openStore(db, () => {
-  function read(name) {
-    const raw = readFileSync(join(demo ? examples : env.SEED_DIR || examples,name + '.json'));
-    if (raw.length > 1048576) throw new Error('Seed exceeds 1 MiB.');
-    return parse(raw.toString('utf8'));
-  }
+  const dir = demo ? examples : env.SEED_DIR || examples;
+  const read = name => readJSON(join(dir,name + '.json')).doc;
   return {baseline:read('baseline'),consumers:read('consumers'),proposal:read('proposal')};
 });
 const server = apiServer(store,{auth,demo});

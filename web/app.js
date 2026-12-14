@@ -251,9 +251,11 @@ async function importProposal(read) {
 }
 $('#file').onchange = () => {
   const file = $('#file').files[0];
-  if (file) importProposal(() => {
+  if (file) importProposal(async () => {
     if (file.size > 1048576) throw new Error('File exceeds 1 MiB.');
-    return file.text();
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
+    catch { throw new Error('Expected a UTF-8 file. Your draft is unchanged.'); }
   });
 };
 $('#fix').onclick = () => importProposal(async () => pretty((await api('compatible')).data));
