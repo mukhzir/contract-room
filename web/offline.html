@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Contract Room · Offline comparison</title>
+  <style>/* THEME */
+  #edit{width:min(1040px,96vw)} #edit textarea{font:13px/1.5 var(--mono)}
+  .brand svg{width:31px}.offline-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+  </style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><!-- MARK -->Contract Room</div>
+    <div class="session"><span id="role">Offline comparison</span></div>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="eyebrow" id="revision">API compatibility</div>
+        <div class="title"><h1 id="title"></h1><div id="versions"></div></div>
+      </div>
+      <div class="actions">
+        <button id="reset">Reset sample</button>
+        <button id="publish" class="primary">Compare contracts</button>
+      </div>
+    </div>
+    <!-- FINDINGS -->
+    <footer><span>OpenAPI 3.0 · JSON bodies · HTTP 200</span><span>Runs locally. Start the server for shared reviews and approvals.</span></footer>
+  </main>
+  <dialog id="edit">
+    <form id="editor">
+      <h2>Compare contracts</h2>
+      <p>Paste two OpenAPI 3.0 JSON documents. For your own API, set the client list to [] or declare clients that use your baseline operations. Each input is limited to 1 MiB.</p>
+      <div class="offline-tools"><button type="button" id="fix">Load compatible example</button><button type="button" id="broken">Load breaking example</button></div>
+      <div class="document-grid">
+        <div><label for="base">Baseline</label><textarea id="base" required rows="13" spellcheck="false"></textarea></div>
+        <div><label for="spec">Proposal</label><textarea id="spec" required rows="13" spellcheck="false"></textarea></div>
+      </div>
+      <label for="consumers">Clients</label><textarea id="consumers" rows="3" required spellcheck="false"></textarea>
+      <p role="alert"></p>
+      <div class="actions"><button id="cancel" type="button">Cancel</button><button class="primary">Compare</button></div>
+    </form>
+  </dialog>
+  <script type="module">/* PROGRAM */</script>
+</body>
+</html>
