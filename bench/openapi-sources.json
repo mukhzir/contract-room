@@ -1,0 +1,67 @@
+[
+  {
+    "repository": "kubernetes/kubernetes",
+    "revision": "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210",
+    "repositoryLicense": "Apache-2.0",
+    "licensePath": "LICENSE",
+    "files": [
+      {
+        "path": "api/openapi-spec/v3/api_openapi.json",
+        "sha256": "c8b5ff931e265a81bce87df0e27a8d512fa056623b99b7a7d307b6ad9f9c0f8e"
+      },
+      {
+        "path": "api/openapi-spec/v3/apis__autoscaling__v2_openapi.json",
+        "sha256": "7ceb86ecf5b070634996f39f9870c1cc4e4aa3eb9cbc85be8e509a498a7fb53d"
+      },
+      {
+        "path": "api/openapi-spec/v3/apis__events.k8s.io__v1_openapi.json",
+        "sha256": "81200d3afcd34b28bcfc65d853f2aab1530b04af29a0ed93b4e5d6aa1ef1cb37"
+      },
+      {
+        "path": "api/openapi-spec/v3/version_openapi.json",
+        "sha256": "9077133c6af1c993f466a91f9f870daaee779581adc2c3614176c273dd2f52a2"
+      }
+    ]
+  },
+  {
+    "repository": "paypal/paypal-rest-api-specifications",
+    "revision": "1d6f9b9ef2c04cac3e06762addbcb02c5cf93a01",
+    "repositoryLicense": "Apache-2.0",
+    "licensePath": "LICENSE",
+    "files": [
+      {
+        "path": "openapi/catalogs_products_v1.json",
+        "sha256": "32a729f6373cf2f2bf801ac577bb2cd87505959e5de543585cdfe7981b5ffb97"
+      },
+      {
+        "path": "openapi/notifications_webhooks_v1.json",
+        "sha256": "4702a4c2601a087cdde7481f1b55800abb568906e50dde867bb958b4b25afecf"
+      },
+      {
+        "path": "openapi/reporting_transactions_v1.json",
+        "sha256": "40f2af0c02c204dde9227b14a6f9f91c2a6cc4222fe2c7c20983c6bc6f9e52b4"
+      }
+    ]
+  },
+  {
+    "repository": "twilio/twilio-oai",
+    "revision": "67eef840d6932e4cb5f6f43db59cda2bbfcd82bf",
+    "repositoryLicense": "MIT",
+    "licensePath": "LICENSE",
+    "infoLicense": "Apache 2.0",
+    "files": [
+      {
+        "path": "spec/json/twilio_accounts_v1.json",
+        "sha256": "d534b78d590a79797b9ca647f84272d61be43decbb3c7eeab1d7e75d3fe60f12"
+      },
+      {
+        "path": "spec/json/twilio_lookups_v2.json",
+        "sha256": "83b5ddc892acda7b741717c359195d4d069640129ed1347f4b37285ea7f48d13"
+      },
+      {
+        "path": "spec/json/twilio_monitor_v1.json",
+        "sha256": "01cbdbcf97463fd1c471fd49108c2ea89762bd5205f3d186637a743ff0b1304f"
+      }
+    ]
+  }
+]

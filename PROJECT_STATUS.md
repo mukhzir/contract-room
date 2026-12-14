@@ -1,12 +1,18 @@
 # Engineering record
 
+## 0.2 in progress · OpenAPI coverage · December 14, 2026
+
+[Issue 6](https://github.com/mukhzir/contract-room/issues/6) added an offline audit with per-operation diagnostics. The [sample and reproduction steps](docs/openapi-audit.md) cover ten versioned public documents from three providers. All ten failed compilation. None of the 88 operations compiled in isolation. Multiple response statuses or a response other than 200 affected 70 operations. Parameters affected 67. The audit leaves the production compiler and approval policy unchanged.
+
+Node 24.24.0 on Linux x64. All 38 tests passed, including 11 audit tests. Local coverage reported 97.38% of lines and 91.98% of branches across instrumented source files. The offline build succeeded. Files read from Git and a separate download of the ten pinned URLs produced byte-identical JSON reports. OpenAI Codex implemented the audit, tests, measurements and documentation. No deployment or database change was required.
+
+Next, [add status-aware JSON 201 comparisons](https://github.com/mukhzir/contract-room/issues/8). Keep unhandled statuses blocked and verify status-specific counterexamples independently.
+
 ## 0.2 in progress · Concurrent reviews · December 14, 2026
 
 [Issue 1](https://github.com/mukhzir/contract-room/issues/1) measured authenticated polling during 1,000-operation proposals. The [comparison worker and benchmark](docs/mixed-workload.md) kept conditional GET p95 below 1.21 ms in both worker trials, with higher peak memory and PUT p95. A deterministic race verifies that a decision made during comparison survives and a stale proposal cannot append an event. Busy or failed comparisons return 503. No schema migration or change to the static demo is required.
 
 Local Linux x64, Node 24.24.0. Lint and 27 tests passed. The coverage run reported 96.38% lines and 89.54% branches for instrumented source files. The mixed benchmark completed 1,200 measured requests with zero failures. Browser and Compose verification run separately in GitHub Actions. OpenAI Codex implemented this increment and ran the local measurements.
-
-Next, [audit support for public contracts](https://github.com/mukhzir/contract-room/issues/6). Keep the approval rules conservative while collecting evidence about unsupported inputs.
 
 ## 0.2 in progress · Offline recovery
 

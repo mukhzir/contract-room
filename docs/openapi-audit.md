@@ -1,0 +1,78 @@
+# Which contracts can enter a review?
+
+The offline audit checks whether Contract Room can compile a document and counts features that prevent comparison. Use it to plan an integration before uploading a contract or setting up a review room. The audit has no database connection and cannot grant approval.
+
+## Check a local file
+
+Run from the repository root with Node 24.14+ in the 24.x line.
+
+```sh
+node src/audit.js examples/baseline.json examples/proposal.json
+node src/audit.js --details examples/baseline.json
+```
+
+Both sample documents compile even though comparing them reveals breaking changes. Use [the comparison CLI](../README.md#use-in-a-build) to test compatibility. To try a blocked document, add a second response to one operation in a local copy.
+
+```sh
+sample=$(mktemp)
+node --input-type=module -e '
+  import doc from "./examples/baseline.json" with {type:"json"};
+  doc.paths["/tracking"].get.responses["404"] = {description:"Missing"};
+  console.log(JSON.stringify(doc));
+' > "$sample"
+node src/audit.js --details "$sample"
+```
+
+Expect exit 1 and the pointer `/paths/~1tracking/get` with both `non200Responses` and `response.errorStatus`. The other two operations still compile in isolation.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | All full documents compiled |
+| 1 | Audit completed and at least one full document failed compilation |
+| 2 | Input, read or audit error. No partial report |
+
+Supply 1–32 regular UTF-8 JSON files up to 1 MiB each. The parser rejects duplicate keys and nesting deeper than 60. The audit requires an OpenAPI 3.0.x envelope, title, version and 1–1,000 explicit operations. A malformed envelope stops the batch. A malformed schema inside an operation can instead appear as a compiler rejection. This is a subset check, so it cannot establish OpenAPI conformance.
+
+Results follow argument order. Each file includes the SHA-256 of its original bytes. The default output omits file paths, API routes, examples and field names. Use `--details` locally to include escaped JSON pointers for blocked operations. Keep detailed output private if route names are sensitive. References cannot trigger network requests or reads of other files.
+
+## How to interpret the counts
+
+- **compiledDocuments** counts unchanged inputs accepted by the [production compiler](../src/core/input.js). Only this result determines whether the document fits the supported subset.
+- **supportedInIsolation** counts operations that compile alone with their path-level fields, API version, info and component schemas. Other operations and document-wide features such as security declarations are omitted for this diagnostic. A positive count does not authorize importing a partial contract.
+- **documentFeatures** counts each observed feature once per file. **operationBlockers** counts each category once per rejected operation. Categories overlap. A single GET with three error statuses and a query parameter counts once each toward non-200 responses, error statuses and parameters. **responseStatuses** includes declared codes across all explicit operations.
+- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 responses. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
+- The inventory identifies overlapping obstacles. It cannot predict how many operations will compile after adding one feature. The comparison CLI, service and browser never use the diagnostic projections to make decisions.
+
+## Public sample · December 14, 2026
+
+**0 of 10 documents and 0 of 88 isolated operations compiled.** Every document declared security features outside the subset. Even without those document-level fields, each operation had another obstacle. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
+
+| Source | Files | Operations | Non-200 responses | Parameters | Extensions | Declares 201 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Kubernetes](https://github.com/kubernetes/kubernetes/tree/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3) | 4 | 29 | 29 | 25 | 28 | 8 |
+| [PayPal](https://github.com/paypal/paypal-rest-api-specifications/tree/1d6f9b9ef2c04cac3e06762addbcb02c5cf93a01/openapi) | 3 | 22 | 22 | 16 | 5 | 3 |
+| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 19 | 26 | 33 | 7 |
+| Total | 10 | 88 | 70 | 67 | 66 | 18 |
+
+We chose first-party JSON files with stable Git revisions and published licenses, small enough to process without splitting or conversion. The sample covers discovery, version information, autoscaling, events, product catalogs, webhooks, transaction reporting, accounts, lookups and monitoring. We excluded YAML, Swagger 2, OpenAPI 3.1, oversized files and training examples. The sample is deliberately small. Repeated conventions within each provider influence the totals. These rates apply only to these files.
+
+The [manifest](../bench/openapi-sources.json) records revisions, paths, hashes and license metadata. Repository licenses are [Kubernetes Apache 2.0](https://github.com/kubernetes/kubernetes/blob/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/LICENSE), [PayPal Apache 2.0](https://github.com/paypal/paypal-rest-api-specifications/blob/1d6f9b9ef2c04cac3e06762addbcb02c5cf93a01/LICENSE) and [Twilio MIT](https://github.com/twilio/twilio-oai/blob/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/LICENSE). The three Twilio files also declare Apache 2.0 under info.license. Only measurements and source metadata are checked in.
+
+## Reproduce the measurements
+
+The optional download step needs Bash, curl and network access. It saves public files in a new temporary directory. Alternatively, copy the original files there from the pinned Git revisions using their base filenames.
+
+```bash
+set -eo pipefail
+corpus=$(mktemp -d)
+node bench/corpus.js --urls | while IFS= read -r url; do
+  curl -fsSL --max-time 20 "$url" -o "$corpus/${url##*/}" || exit 1
+done
+node bench/corpus.js "$corpus"
+```
+
+The last command runs entirely offline. Exit 0 means all hashes and the full [saved report](../bench/openapi-results.json) match, including unsupported results. A mismatch exits 2. CI verifies the report against its manifest and synthetic cases without downloading public documents.
+
+## Next rule to test
+
+[Issue 8](https://github.com/mukhzir/contract-room/issues/8) proposes explicit JSON 201 responses. Eighteen operations across all three providers declare 201. Treat the status and body as a pair. If an existing client accepts both 200 and 201 with a string ID, narrowing the response to 201 with a string ID preserves compatibility. If the client accepts only 200, adding 201 breaks that guarantee even with exactly the same JSON. A witness must include the new status. Other response codes, default responses and unsupported features must continue to block approval.

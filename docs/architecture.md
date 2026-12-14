@@ -15,6 +15,7 @@ The tests check 40 × 40 schema pairs against a separate finite value interprete
 | src/core/input.js | Detect duplicate JSON members, validate the supported subset, resolve local references and verify client declarations |
 | src/core/compare.js | Compare schemas, construct witnesses, evaluate client assertions and bound reports |
 | src/proposal.js, comparator.js, compare-worker.js | Parse a proposal, run the comparison in one reusable worker and return the serialized document and report together |
+| src/audit.js, audit/ | Measure whole-document and isolated operation support offline, with independent diagnostics for overlapping blockers |
 | src/cli.js | Read bounded files and convey build outcomes using stdout and exit codes |
 | src/db/schema.sql, store.js | Initialize version 1, serialize writes and preserve original evidence |
 | src/http.js, main.js | Authenticate roles, enforce transport limits, serve assets, manage lifecycle and log request outcomes |
