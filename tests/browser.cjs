@@ -39,6 +39,15 @@ async function main() {
     assert.match(await page.textContent('.example .code'),/\(no body\)$/);
     assert.equal(await page.locator('.example .copy, .failed').count(),0);
   }
+  async function checkSelectedCard(page) {
+    const visible = await page.locator('.finding[aria-pressed=true]').evaluate(card=>{
+      const bounds = card.parentElement.getBoundingClientRect();
+      const item = card.getBoundingClientRect();
+      return item.left >= bounds.left-1 && item.right <= bounds.right+1 &&
+        item.top >= bounds.top-1 && item.bottom <= bounds.bottom+1;
+    });
+    assert.ok(visible,'selected finding is clipped inside its list');
+  }
   async function checkWidths(page,capture=false) {
     for (const width of [1360,1024,768,390,320]) {
       await page.setViewportSize({width,height:900});
@@ -198,6 +207,7 @@ async function main() {
       await p.click('#editor .primary');
       await checkEmptyResponse(p);
       assert.equal(await p.textContent('.route'),'DELETE /session');
+      assert.match(await p.textContent('#status'),/No registered clients/);
       await checkWidths(p);
       await p.click('#publish');
       await p.click('#version');
@@ -206,11 +216,21 @@ async function main() {
       assert.equal(await p.locator('.finding').count(),2);
       assert.equal(await p.textContent('.failed'),'Expected string, field missing');
       assert.equal(await p.textContent('.example h3'),'Proposed HTTP 200 response');
+      assert.match(await p.textContent('#status'),/1 client uses a flagged operation/);
+      await p.setViewportSize({width:390,height:850});
       await p.click('[aria-label="Next finding"]');
       await p.waitForSelector('.field:has-text("HTTP 401")');
+      await checkSelectedCard(p);
+      assert.ok(await p.locator('[aria-label="Previous finding"]:focus').count());
       assert.match(await p.textContent('.description'),/new error handler/);
       assert.match(await p.textContent('.example .code'),/\(no body documented\)$/);
       assert.equal(await p.locator('.example .copy, .failed').count(),0);
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('.field:has-text("/gitVersion")');
+      await checkSelectedCard(p);
+      assert.ok(await p.locator('[aria-label="Next finding"]:focus').count());
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('.field:has-text("HTTP 401")');
       await checkWidths(p);
       await p.click('#publish');
       await p.click('#query');

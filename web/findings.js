@@ -56,9 +56,12 @@ function renderStatus() {
     report.status === 'unknown' ? 'Unverified contract' :
     total + (report.truncated ? '+' : '') + ' breaking change' + (total === 1 ? '' : 's');
   const status = $('#status');
-  const text = report.status === 'breaking' ?
-    affected + ' of ' + state.consumers.length + ' clients use flagged operations' :
-    report.status === 'clear' ? 'Within the supported contract' : 'Approval blocked';
+  const text = report.status === 'clear' ? 'Within the supported contract' :
+    report.status === 'unknown' ? 'Approval blocked' :
+    !state.consumers.length ? 'No registered clients' :
+    !affected ? 'No registered clients use flagged operations' :
+    affected === 1 ? '1 client uses a flagged operation' :
+    affected + ' of ' + state.consumers.length + ' clients use flagged operations';
   status.replaceChildren(node('strong',report.status,label),node('span','',text),
     node('span','opcount',report.operations + ' baseline operation' + (report.operations === 1 ? '' : 's')));
 }
@@ -74,7 +77,9 @@ function renderDetail(f,index,length) {
     b.onclick = () => {
       selected += step;
       renderFindings();
-      $('#detail').querySelectorAll('.arrow')[step < 0 ? 0 : 1].focus();
+      const arrows = detail.querySelectorAll('.arrow');
+      const same = arrows[step < 0 ? 0 : 1];
+      (same.disabled ? detail.querySelector('.arrow:enabled') : same).focus();
     };
     return b;
   });
@@ -146,6 +151,17 @@ function renderDetail(f,index,length) {
   detail.replaceChildren(top,path,node('p','description',describe(f)),change,evidence);
 }
 
+// The list scrolls horizontally on phones and vertically on desktop.
+// Move only the list, keeping the detail controls in place.
+function revealSelected(list) {
+  const card = list.children[selected].getBoundingClientRect();
+  const bounds = list.getBoundingClientRect();
+  list.scrollBy(
+    Math.min(0,card.left-bounds.left) || Math.max(0,card.right-bounds.left-list.clientWidth),
+    Math.min(0,card.top-bounds.top) || Math.max(0,card.bottom-bounds.top-list.clientHeight)
+  );
+}
+
 function renderFindings() {
   const report = state.current.report;
   const items = report.findings.filter(f => filter === 'all' || f.side === filter);
@@ -170,7 +186,11 @@ function renderFindings() {
   });
   if (report.reason) $('#findings').append(node('p','warning',report.reason + ' ' + report.at));
   if (report.truncated) $('#findings').append(node('p','warning','Report capped. Fix listed issues and compare again.'));
-  if (items.length) return renderDetail(items[selected],selected,items.length);
+  if (items.length) {
+    renderDetail(items[selected],selected,items.length);
+    revealSelected($('#findings'));
+    return;
+  }
   const empty = node('div','empty');
   const clear = report.status === 'clear';
   empty.append(node('h2','',clear ? 'No breaking changes detected' : report.reason ? 'Manual review required' : 'No matching findings'),

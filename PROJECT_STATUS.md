@@ -6,6 +6,8 @@
 
 Node 24.24.0 passed 83 tests locally with 98.45% line and 95.09% branch coverage across instrumented source. The independent interpreter checked 37,636 ordered pairs. Lint, the offline build, Chromium 158, all ten file hashes and the version replay passed. Existing reports stay immutable. OpenAI Codex implemented, tested and documented this change.
 
+Chromium at 390 px reproduced a 74 px clip on the second version finding and lost keyboard focus at the end of the list. The browser suite now checks selection visibility and keyboard navigation in both directions. The repeated measurement showed zero clipped pixels.
+
 Next, distinguish unused security scheme definitions from active requirements in the audit. The version document has a scheme definition and no explicit security requirement. The compiler still blocks the whole document.
 
 ## 0.2 in progress · HTTP 204 · December 26, 2026
