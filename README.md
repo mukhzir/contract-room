@@ -54,6 +54,17 @@ node src/cli.js examples/receipt-created.json examples/receipt.json
 
 The first comparison exits 1. The new API can return HTTP 201 with the same receipt ID, but the original contract promised HTTP 200 only. Reversing the comparison exits 0 because the remaining response was already allowed. In the offline inspector, select **Compare contracts → Load HTTP 201 example → Compare**.
 
+### What if a successful DELETE stops returning JSON?
+
+A sign-out client reads `{"deleted":true}` after `DELETE /session`. The proposed API returns HTTP 204. Calling `response.json()` would fail because the response has no body. Try **Compare contracts → Load HTTP 204 example → Compare** in the offline inspector.
+
+```sh
+node src/cli.js examples/delete.json examples/delete-204.json
+node src/cli.js examples/delete-204.json examples/delete.json
+```
+
+Both commands exit 1. The first flags a new 204 and shows no body. The second flags a new 200 and supplies the JSON. If the baseline already allows both responses, keeping either one is safe within the comparison model.
+
 ### What if a filter becomes mandatory?
 
 An order search requires a team ID. Clients can choose whether to send a region. The proposal requires both, so an old request such as `GET /orders?team+id=example` would fail even though the response schema is unchanged.
@@ -69,7 +80,7 @@ The first command exits 1 and names the missing `region`. The reverse comparison
 
 Run `node src/audit.js --details examples/baseline.json` or supply your own local OpenAPI 3.0 JSON files. The audit lists unsupported features together and shows which operations they affect. It reads files offline and leaves review decisions untouched.
 
-In a [reproducible sample of ten public specifications](docs/openapi-audit.md), none of the 88 operations fit the entire supported subset. Sixty-four declared response statuses outside 200 and 201, and 66 had unsupported parameter declarations. The audit helps identify those limits before you set up a room.
+In a [reproducible sample of ten public specifications](docs/openapi-audit.md), none of the 88 operations fit the entire supported subset. Sixty declared response statuses outside 200, 201 and 204, and 66 had unsupported parameter declarations. The audit helps identify those limits before you set up a room.
 
 ## How it works
 
@@ -87,7 +98,7 @@ flowchart TD
 
 An existing client must still be able to send its old requests. It must also be able to read responses allowed by the new contract. The engine reverses the direction of comparison for responses. A decision requires a matching version inside the database transaction, so a late reviewer cannot approve a different revision.
 
-The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, [simple string query parameters](docs/api.md#query-parameters), required JSON request bodies where present and explicit JSON 200 or 201 responses, or both. The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
+The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, [simple string query parameters](docs/api.md#query-parameters), required JSON request bodies where present and one or more explicit responses (JSON 200 or 201, or bodyless 204). The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
 
 ## Verify and operate
 

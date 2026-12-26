@@ -32,6 +32,13 @@ async function main() {
       store.close();
     }
   }
+  async function checkEmptyResponse(page) {
+    await page.waitForSelector('.field:has-text("HTTP 204")');
+    assert.equal(await page.textContent('.example h3'),'Proposed HTTP 204 response');
+    assert.match(await page.textContent('.description'),/no response body/);
+    assert.match(await page.textContent('.example .code'),/\(no body\)$/);
+    assert.equal(await page.locator('.example .copy, .failed').count(),0);
+  }
   async function checkWidths(page,capture=false) {
     for (const width of [1360,1024,768,390,320]) {
       await page.setViewportSize({width,height:900});
@@ -84,6 +91,13 @@ async function main() {
       assert.equal(await page.textContent('.example h3'),'Proposed HTTP 201 response');
       assert.ok(await page.isHidden('#approve'));
       assert.equal(await page.locator('.failed').count(),0);
+      delete responses[201];
+      responses[204] = {description:'No content'};
+      await page.click('#publish');
+      await page.fill('#spec',JSON.stringify(candidate));
+      await page.click('#editor .primary');
+      await checkEmptyResponse(page);
+      assert.ok(await page.isHidden('#approve'));
       const query = structuredClone(seed().baseline);
       query.paths['/tracking'].get.parameters = [
         {name:'<em>region</em>',in:'query',required:true,schema:{type:'string'}}
@@ -179,6 +193,12 @@ async function main() {
       await p.waitForSelector('.failed');
       assert.equal(await p.textContent('.failed'),'Expected string, got integer');
       assert.equal(await p.textContent('.example h3'),'Proposed HTTP 201 response');
+      await p.click('#publish');
+      await p.click('#deleted');
+      await p.click('#editor .primary');
+      await checkEmptyResponse(p);
+      assert.equal(await p.textContent('.route'),'DELETE /session');
+      await checkWidths(p);
       await p.click('#publish');
       await p.click('#query');
       await p.click('#editor .primary');

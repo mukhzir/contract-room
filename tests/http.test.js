@@ -18,6 +18,8 @@ import proposal from '../examples/proposal.json' with {type:'json'};
 import compatible from '../examples/compatible.json' with {type:'json'};
 import orders from '../examples/orders.json' with {type:'json'};
 import regional from '../examples/orders-regional.json' with {type:'json'};
+import signOut from '../examples/delete.json' with {type:'json'};
+import empty from '../examples/delete-204.json' with {type:'json'};
 
 const secret = () => randomBytes(32).toString('base64url');
 const writer = secret(), reader = secret();
@@ -87,6 +89,32 @@ test('query requirements and ambiguous removals block approval, duplicate names 
   assert.equal((await call(reader,'POST',next,approval)).status,409);
   const fixed = await call(writer,'PUT',next,{spec:orders});
   assert.equal((await call(reader,'POST',fixed.headers.get('etag'),approval)).status,200);
+});
+
+test('204 reviews block unsafe approvals and preserve the bodyless finding in SQLite',async t=>{
+  const dir = mkdtempSync(join(tmpdir(),'contract-empty-'));
+  const path = join(dir,'room.db');
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const seed = ()=>({baseline:signOut,proposal:signOut,consumers:[]});
+  const {call} = await setup(t,undefined,seed,path);
+  let tag = (await call(reader)).headers.get('etag');
+  const unsupported = structuredClone(empty);
+  unsupported.paths['/session'].delete.responses[204].headers = {};
+  for (const [spec,status] of [[empty,'breaking'],[unsupported,'unknown'],[signOut,'clear']]) {
+    const submitted = await call(writer,'PUT',tag,{spec});
+    assert.equal(submitted.status,200);
+    tag = submitted.headers.get('etag');
+    assert.equal((await submitted.json()).current.report.status,status);
+    assert.equal((await call(reader,'POST',tag,approval)).status,status === 'clear' ? 200 : 409);
+  }
+  const peer = openStore(path);
+  try {
+    const [finding] = peer.revision(2).report.findings;
+    assert.equal(finding.responseStatus,204);
+    assert.equal(finding.example,null);
+    assert.equal(peer.revision(3).report.status,'unknown');
+    assert.equal(peer.state().data.decision,'approved');
+  } finally { peer.close(); }
 });
 
 test('bounds untrusted input and rejects malformed JSON, even in a streamed upload', async t => {

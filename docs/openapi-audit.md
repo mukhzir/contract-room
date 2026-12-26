@@ -40,10 +40,10 @@ Results follow argument order. Each file includes the SHA-256 of its original by
 - **compiledDocuments** counts unchanged inputs accepted by the [production compiler](../src/core/input.js). Only this result determines whether the document fits the supported subset.
 - **supportedInIsolation** counts operations that compile alone with their path-level fields, API version, info and component schemas. Other operations and document-wide features such as security declarations are omitted for this diagnostic. A positive count does not authorize importing a partial contract.
 - **documentFeatures** counts each observed feature once per file. **operationBlockers** counts each category once per rejected operation. Categories overlap. A single GET with three error statuses and an unsupported query parameter counts once each toward unsupported response statuses, error statuses and parameters. **responseStatuses** includes declared codes across all explicit operations.
-- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 and 201 responses. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
+- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 and 201 responses. It checks the fields of a 204 declaration without looking for JSON. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
 - The inventory identifies overlapping obstacles. It cannot predict how many operations will compile after adding one feature. The comparison CLI, service and browser never use the diagnostic projections to make decisions.
 
-## Public sample · December 14, 2026
+## Public sample · Replayed December 26, 2026
 
 **0 of 10 documents and 0 of 88 isolated operations compiled.** Every document declared security features outside the subset. Even without those document-level fields, each operation had another obstacle. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
 
@@ -51,8 +51,8 @@ Results follow argument order. Each file includes the SHA-256 of its original by
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Kubernetes](https://github.com/kubernetes/kubernetes/tree/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3) | 4 | 29 | 29 | 25 | 28 | 8 |
 | [PayPal](https://github.com/paypal/paypal-rest-api-specifications/tree/1d6f9b9ef2c04cac3e06762addbcb02c5cf93a01/openapi) | 3 | 22 | 22 | 16 | 5 | 3 |
-| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 13 | 25 | 33 | 7 |
-| Total | 10 | 88 | 64 | 66 | 66 | 18 |
+| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 9 | 25 | 33 | 7 |
+| Total | 10 | 88 | 60 | 66 | 66 | 18 |
 
 We chose first-party JSON files with stable Git revisions and published licenses, small enough to process without splitting or conversion. The sample covers discovery, version information, autoscaling, events, product catalogs, webhooks, transaction reporting, accounts, lookups and monitoring. We excluded YAML, Swagger 2, OpenAPI 3.1, oversized files and training examples. The sample is deliberately small. Repeated conventions within each provider influence the totals. These rates apply only to these files.
 
@@ -75,7 +75,7 @@ The last command runs entirely offline. Exit 0 means all hashes and the full [sa
 
 ## Effect of supporting HTTP 201
 
-The [original audit](https://github.com/mukhzir/contract-room/blob/2bd12314a8b5898d72b3186cc6e5683555a64ea2/bench/openapi-results.json) counted 70 operations with a response beyond HTTP 200. With HTTP 201 supported, 64 still have unsupported status codes, ranges or a default response. The six operations that cleared this particular hurdle all have other blockers. Examining 201 bodies also reveals additional schema constraints. For example, the count of operations with schema formats rose from 42 to 46.
+The [original audit](https://github.com/mukhzir/contract-room/blob/2bd12314a8b5898d72b3186cc6e5683555a64ea2/bench/openapi-results.json) counted 70 operations with a response beyond HTTP 200. After adding HTTP 201, 64 still had unsupported status codes, ranges or a default response. The six operations that cleared this particular hurdle all have other blockers. Examining 201 bodies also reveals additional schema constraints. For example, the count of operations with schema formats rose from 42 to 46.
 
 The diagnostic names changed from `non200Responses` and `missing200` to `unsupportedResponseStatus` and `missingSupportedStatus`. Status frequencies still include all explicit responses.
 
@@ -84,3 +84,9 @@ The diagnostic names changed from `non200Responses` and `missing200` to `unsuppo
 The [previous report](https://github.com/mukhzir/contract-room/blob/f5f5eefd2b8dac70e21bbfbb30a7214b69c3f4ba/bench/openapi-results.json) marked every parameter list as a blocker. Running the same ten files with the [query rules](api.md#query-parameters) changes that count from 67 to 66. The only difference is an empty list on Twilio Lookups `POST /v2/batch/query`. That route still declares security, extensions and unsupported body constraints.
 
 Every nonempty parameter set in the sample still has at least one unsupported declaration. These include path parameters, parameter references, constrained strings and non-string query values. The audit counts a mixed list once even if it also contains a supported key. A document-level `components.parameters` collection remains a separate blocker. No additional public operation compiled. The [order search](../examples/orders.json) is a separate synthetic positive control.
+
+## Effect of supporting HTTP 204
+
+The [previous report](https://github.com/mukhzir/contract-room/blob/378d96e7d94276053767f4e647212b78badea551/bench/openapi-results.json) and the replay cover identical bytes. Nine operations declare 204. All nine lose `missingSupportedStatus` (11 → 2) and `response.otherSuccess` (15 → 6). Two Twilio Lookups operations now report `response.headers` (0 → 2). The audit checks for a recognized status separately from the supported shape of its declaration.
+
+Only four operations lose `unsupportedResponseStatus` (64 → 60). They are the Twilio Accounts DELETE operations for AWS credentials, public keys, safe list numbers and secondary auth tokens. The other five operations still declare an error status or a default response. No other diagnostic counts change. No additional operation or document compiles.

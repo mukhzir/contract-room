@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compare explicit, description-only HTTP 204 responses. Try the [DELETE example](README.md#what-if-a-successful-delete-stops-returning-json). The [public audit](docs/openapi-audit.md#effect-of-supporting-http-204) now distinguishes unsupported 204 headers from unsupported statuses.
+
 - Reject malformed UTF-8 before comparing contracts, seeding a database or replacing a draft from a file. Both CLIs and room initialization now use the same bounded file reader.
 
 - Keep review notes and proposals in the tab while loading the latest review. Check uncertain saves against activity, block duplicate retries after a match and require fresh approval for a different revision. A service rejection on a busy write now includes `writeRejected: true` in the 503 body.

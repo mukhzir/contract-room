@@ -174,11 +174,12 @@ export function analyze(baseline, candidate, consumers = []) {
       for (const [responseStatus,source] of after.responses) {
         const target = before.responses.get(responseStatus);
         const response = {...base,side:'response',responseStatus};
-        if (!target) {
-          add({...response,rule:'status',pointer:'',example:sample(source),
+        if (target === undefined) {
+          add({...response,rule:'status',pointer:'',example:source === null ? null : sample(source),
             before:[...before.responses.keys()].join(', '),after:[...after.responses.keys()].join(', ')});
           continue;
         }
+        if (source === null) continue;
         subset(source,target,[],(path,rule,example,from,to) => {
           add({...response,rule,example,pointer:pointer(path),before:to,after:from});
         });

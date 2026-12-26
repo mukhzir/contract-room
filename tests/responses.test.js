@@ -19,6 +19,52 @@ const doc = responses => ({openapi:'3.0.3',info:receipt.info,paths:{'/receipts':
 const client = (name,type,status={}) => ({name,uses:[operation],
   checks:[{operation,pointer:'/id',type,...status}]});
 
+test('a new 204 has no JSON evidence and cannot trigger checks on other responses',()=>{
+  const before = doc({200:json(withId(text)),201:json(withId(integer))});
+  const clients = [client('Read','string'),client('Create','integer',{responseStatus:201})];
+  const empty = {description:'No content'};
+  const mixed = doc({200:json(withId(text)),201:json(withId(integer)),204:empty});
+  assert.deepEqual(analyze(before,mixed,clients).findings,[{operation,side:'response',rule:'status',
+    responseStatus:204,before:'200, 201',after:'200, 201, 204',example:null,pointer:'',
+    consumers:['Read','Create'],failedChecks:[]}]);
+  assert.equal(analyze(mixed,before,clients).status,'clear');
+  assert.equal(analyze(mixed,doc({204:empty}),clients).status,'clear');
+  assert.throws(()=>analyze(mixed,mixed,[client('Bad','string',{responseStatus:204})]),/no body/);
+  assert.throws(()=>analyze(doc({204:empty}),mixed,[client('Bad','string')]),/declared baseline/);
+});
+
+test('204 admits only a description and audit keeps independent blockers visible',()=>{
+  const empty = {description:'No content'};
+  assert.equal(auditDocument(doc({204:empty})).compiles,true);
+  for (const extra of [{content:{}},{content:null},json(text),{headers:{}},{links:{}},{'x-extra':1},
+    {$ref:'#/components/responses/Empty'}]) {
+    const bad = doc({200:json(text),204:{...empty,...extra}});
+    assert.equal(analyze(receipt,bad).status,'unknown');
+    assert.throws(()=>compile(bad),Unsupported);
+    assert.equal(auditDocument(bad).supportedInIsolation,0);
+  }
+  for (const bad of [null,[],{},42,{description:1}]) {
+    assert.throws(()=>compile(doc({204:bad})),Invalid);
+  }
+  const blocked = doc({204:{...empty,headers:{},content:{}},400:{}});
+  assert.deepEqual(auditDocument(blocked).operationBlockers,{
+    'response.headers':1,'response.contentOn204':1,unsupportedResponseStatus:1,'response.errorStatus':1
+  });
+});
+
+test('CLI distinguishes replacing JSON with no content from restoring JSON',()=>{
+  for (const [base,next,status,body] of [['delete','delete-204',204,null],['delete-204','delete',200,{deleted:true}]]) {
+    const run = spawnSync(process.execPath,['src/cli.js','examples/'+base+'.json','examples/'+next+'.json'],
+      {encoding:'utf8'});
+    assert.equal(run.status,1);
+    const {findings} = JSON.parse(run.stdout);
+    assert.equal(findings.length,1);
+    assert.equal(findings[0].operation,'DELETE /session');
+    assert.equal(findings[0].responseStatus,status);
+    assert.deepEqual(findings[0].example,body);
+  }
+});
+
 test('new response status breaks with identical JSON, withdrawing an alternative narrows the contract',()=>{
   const report = analyze(receipt,created,[client('Current','string')]);
   assert.equal(report.status,'breaking');
