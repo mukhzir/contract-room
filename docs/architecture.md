@@ -18,9 +18,13 @@ The [query replay test](../tests/query.test.js) independently builds all eight s
 
 ### Why compare responses separately?
 
-A response consists of a status and, when defined, a JSON value. For each proposed status, look it up in the baseline map. An absent key returns `undefined` and proves a new outcome. A declared 204 maps to `null`, so a shared 204 needs no schema traversal. For shared JSON statuses, search for a proposed body the original schema would reject. A removed alternative only narrows the possible responses. A client check binds to one status so a valid 201 body cannot trigger an unrelated 200 check. The analysis says nothing about how often a particular outcome occurs.
+A response consists of a status and, when defined, a JSON value. For each proposed status, look it up in the baseline map. An absent key returns `undefined` and proves a new outcome. A declared 204 or description-only error maps to `null`, so shared declarations need no schema traversal. The status distinguishes a bodyless success from an error with no documented payload. At least one success must remain. For shared JSON statuses, search for a proposed body the original schema would reject. A removed alternative only narrows the possible responses. A client check binds to one status so a valid 201 body cannot trigger an unrelated 200 check. The analysis says nothing about how often a particular outcome occurs.
 
-The [independent interpreter](../tests/core.test.js) assigns either no schema or one of six schemas to each of 200 and 201, independently includes or omits 204 and excludes the empty set. It compares all 97 × 97 ordered pairs using sample bodies and independently replays the code and body of every generated counterexample. The [persistence tests](../tests/responses.test.js) exercise approved, breaking and unverified revisions in a 201-only room.
+The [independent interpreter](../tests/core.test.js) assigns either no schema or one of six schemas to each of 200 and 201, independently includes or omits 204 and 401 and requires a success. It compares all 194 × 194 ordered pairs using sample bodies and independently replays the code and body of every generated counterexample. The [persistence tests](../tests/responses.test.js) exercise approved, breaking and unverified revisions in a 201-only room.
+
+### Why track where a schema is used?
+
+A default on a required string response property cannot change which payloads are valid. The sender must supply the field. Optional and request defaults could affect how a consumer interprets omissions, so they remain outside the model. The compiler passes direction and field requirements through local references. The diagnostic walker records visited components separately for request, required response and other response uses. Otherwise the first accepted use of a reference could mask an unsupported second use in the audit.
 
 ## Boundaries
 

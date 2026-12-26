@@ -12,7 +12,7 @@
 
 1. Completed [mixed-load measurements and admission control](docs/mixed-workload.md). The decision race rejects a stale proposal after worker completion.
 2. Completed [offline recovery](docs/operations.md#offline-recovery-drill). A restored room has a fresh identity even when the event sequence is reused.
-3. Completed the [public coverage audit](docs/openapi-audit.md). All 88 sampled operations still have at least one blocker.
+3. Completed the [public coverage audit](docs/openapi-audit.md). The initial sample had 88 blocked operations.
 4. Completed [explicit JSON 201 comparisons](docs/architecture.md#why-compare-responses-separately) with status-specific checks and an updated audit.
 5. Completed [required string query checks](docs/architecture.md#how-does-the-engine-prove-a-query-break) with encoded requests and independent replay across 729 contract pairs. The public sample still has 66 operations with unsupported declarations.
 6. Completed the [full review benchmark](docs/review-reads.md) and bounded response reuse. An independent SQLite writer can invalidate a cached decision without changing the revision number.
@@ -20,7 +20,8 @@
 8. Completed [draft recovery](https://github.com/mukhzir/contract-room/issues/16) with explicit reuse and event checks after a lost response.
 9. Completed [strict UTF-8 file decoding](https://github.com/mukhzir/contract-room/issues/18) across both CLIs, initial room seed and browser file picker.
 10. Completed [bodyless HTTP 204 comparison](https://github.com/mukhzir/contract-room/issues/20) with a DELETE example, independent replay and persisted review checks.
-11. Check the Kubernetes version operation in isolation. Evaluate a description-only 401 and string defaults on required response fields while keeping document security features blocked.
+11. Completed the [Kubernetes version replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation). The isolated operation compiles. All ten complete documents remain blocked.
+12. Distinguish unused security scheme definitions from active security requirements in audit diagnostics. Preserve full-document checks and test both global and operation-level requirements.
 
 ## Later release decisions
 

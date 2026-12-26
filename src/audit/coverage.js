@@ -1,4 +1,5 @@
-import {compile, escapePart, Invalid, isMap, queryParameters, requireInput, responseCodes, Unsupported} from '../core/input.js';
+import {compile, errorCode, escapePart, Invalid, isMap, queryParameters, requireInput,
+  successCodes, supportsDefault, Unsupported} from '../core/input.js';
 
 const methods = ['get','put','post','patch','delete','head','options','trace'];
 const standard = ['summary','description','operationId','tags','responses','requestBody','parameters'];
@@ -35,7 +36,7 @@ function inspectBodies(operation, schemas, found) {
   const seen = new Set();
   let remaining = 5000;
 
-  function visit(node,depth) {
+  function visit(node,depth,context) {
     if (--remaining < 0 || depth > 16) return found.add('inspectionLimit');
     if (!isMap(node)) return found.add('missingOrInvalidSchema');
     if (Object.hasOwn(node,'$ref')) {
@@ -46,15 +47,18 @@ function inspectBodies(operation, schemas, found) {
       const name = match[1];
       if (!Object.hasOwn(schemas,name)) return found.add('missingReference');
       if (active.has(name)) return found.add('recursiveReference');
-      if (seen.has(name)) return;
-      seen.add(name);
+      // A reference can be legal at one use site and unsupported at another.
+      const site = (context.request ? 'request:' : context.required ? 'required:' : 'response:') + name;
+      if (seen.has(site)) return;
+      seen.add(site);
       active.add(name);
-      visit(schemas[name],depth+1);
+      visit(schemas[name],depth+1,context);
       active.delete(name);
       return;
     }
     for (const key of Object.keys(node)) {
       if (schemaFields.includes(key)) continue;
+      if (key === 'default' && supportsDefault(node,context)) continue;
       if (['enum','nullable','format','default','pattern'].includes(key)) found.add('schema.' + key);
       else if (['allOf','anyOf','oneOf','not'].includes(key)) found.add('schema.composition');
       else if (key.startsWith('x-')) found.add('extension');
@@ -64,11 +68,13 @@ function inspectBodies(operation, schemas, found) {
     if (Object.hasOwn(node,'additionalProperties') && typeof node.additionalProperties !== 'boolean') {
       found.add('schema.typedMap');
     }
-    if (node.type === 'array') visit(node.items,depth+1);
+    const {request} = context;
+    if (node.type === 'array') visit(node.items,depth+1,{request});
     if (isMap(node.properties)) {
-      for (const property of Object.values(node.properties)) {
+      const required = new Set(Array.isArray(node.required) ? node.required : []);
+      for (const [name,property] of Object.entries(node.properties)) {
         if (remaining < 0) break;
-        visit(property,depth+1);
+        visit(property,depth+1,{request,required:required.has(name)});
       }
     }
   }
@@ -83,25 +89,26 @@ function inspectBodies(operation, schemas, found) {
     const json = content?.['application/json'];
     if (!isMap(json)) return found.add('missingJson');
     features(json,['schema','example'],found);
-    visit(json.schema,0);
+    visit(json.schema,0,{request});
   }
 
   if (Object.hasOwn(operation,'requestBody')) body(operation.requestBody,true);
   const responses = operation.responses;
   if (!isMap(responses)) return found.add('missingOrInvalidResponses');
-  let hasSupportedStatus = false;
+  let hasSuccess = false;
   for (const status of Object.keys(responses)) {
-    if (responseCodes.includes(status)) {
-      hasSupportedStatus = true;
+    const error = errorCode(status);
+    if (successCodes.includes(status) || error) {
+      if (!error) hasSuccess = true;
       const value = responses[status];
-      if (status === '204') {
+      if (status === '204' || error) {
         if (!isMap(value)) {
           found.add('missingOrInvalidBody');
           continue;
         }
         features(value,['description','headers','content'],found);
         if (Object.hasOwn(value,'headers')) found.add('response.headers');
-        if (Object.hasOwn(value,'content')) found.add('response.contentOn204');
+        if (Object.hasOwn(value,'content')) found.add(error ? 'response.errorContent' : 'response.contentOn204');
         if (typeof value.description !== 'string' && !Object.hasOwn(value,'$ref')) found.add('response.description');
       } else {
         body(value,false);
@@ -117,7 +124,7 @@ function inspectBodies(operation, schemas, found) {
     else if (/^2(\d\d|XX)$/.test(status)) found.add('response.otherSuccess');
     else if (/^[45](\d\d|XX)$/.test(status)) found.add('response.errorStatus');
   }
-  if (!hasSupportedStatus) found.add('missingSupportedStatus');
+  if (!hasSuccess) found.add('missingSupportedStatus');
 }
 
 function ranked(counts) {

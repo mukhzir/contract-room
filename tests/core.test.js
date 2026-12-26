@@ -136,29 +136,32 @@ test('CLI supplies distinct machine-readable outcomes', () => {
   assert.equal(spawnSync(process.execPath,[...args,'examples/consumers.json']).status,2);
 });
 
-test('independent interpreter checks 9,409 ordered response-set pairs and replays every witness',()=>{
+test('independent interpreter checks 37,636 ordered response-set pairs and replays every witness',()=>{
   const schemas = [undefined,text,{type:'boolean'},{type:'number'},{type:'integer'},
     field(text,true),field({type:'integer'},true)];
   const values = ['ok',true,1,1.5,{x:'ok'},{x:1}];
   const contracts = [];
   const response = schema => ({description:'OK',content:{'application/json':{schema}}});
-  for (const ok of schemas) for (const created of schemas) for (const empty of [false,true]) {
+  const outcomes = [[false,false],[false,true],[true,false],[true,true]];
+  for (const ok of schemas) for (const created of schemas) for (const [empty,unauthorized] of outcomes) {
     if (!ok && !created && !empty) continue;
     const document = doc(text);
     document.paths['/a'].get.responses = {
       ...(ok && {200:response(ok)}),...(created && {201:response(created)}),
-      ...(empty && {204:{description:'No content'}})
+      ...(empty && {204:{description:'No content'}}),
+      ...(unauthorized && {401:{description:'Unauthorized'}})
     };
     contracts.push({document,allows(code,value) {
       if (code === 204) return empty && value === null;
+      if (code === 401) return unauthorized && value === null;
       const schema = code === 200 ? ok : code === 201 ? created : undefined;
       return !!schema && accepts(schema,value);
     }});
   }
-  assert.equal(contracts.length,97);
+  assert.equal(contracts.length,194);
   for (const before of contracts) for (const after of contracts) {
     const separates = (code,x) => after.allows(code,x) && !before.allows(code,x);
-    const breaking = separates(204,null) || [200,201].some(code=>values.some(x=>separates(code,x)));
+    const breaking = separates(204,null) || separates(401,null) || [200,201].some(code=>values.some(x=>separates(code,x)));
     const report = analyze(before.document,after.document);
     assert.equal(report.status,breaking ? 'breaking' : 'clear');
     assert.equal(report.findings.length > 0,breaking);

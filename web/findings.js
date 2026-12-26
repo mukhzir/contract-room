@@ -19,6 +19,10 @@ const ruleName = issue => ({
 const responseCode = finding => finding.responseStatus ?? 200;
 
 function describe(f) {
+  if (f.rule === 'status' && f.responseStatus >= 400) {
+    return 'The proposal adds HTTP ' + f.responseStatus +
+      '. A client may need a new error handler. The contract gives no response body schema.';
+  }
   if (f.rule === 'status' && f.responseStatus === 204) {
     return 'HTTP 204 has no response body. A client that always parses JSON after success can fail here.';
   }
@@ -90,7 +94,8 @@ function renderDetail(f,index,length) {
   const example = node('section','example');
   const bar = node('div','row');
   bar.append(node('h3','',f.side === 'response' ? 'Proposed HTTP ' + responseCode(f) + ' response' : 'Existing request'));
-  const body = f.example === null ? '(no body)' : pretty(f.example);
+  const body = f.example !== null ? pretty(f.example) :
+    f.responseStatus >= 400 ? '(no body documented)' : '(no body)';
   if (f.example !== null) {
     const copy = node('button','copy','Copy JSON');
     copy.onclick = async () => {

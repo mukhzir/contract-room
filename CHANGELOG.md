@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compare description-only 400–599 errors and accept string defaults on required string response properties. Try the [version example](README.md#does-a-new-error-status-break-a-field-check). The [replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) verifies an isolated Kubernetes operation and distinguishes unsupported error bodies from unsupported codes.
+
 - Compare explicit, description-only HTTP 204 responses. Try the [DELETE example](README.md#what-if-a-successful-delete-stops-returning-json). The [public audit](docs/openapi-audit.md#effect-of-supporting-http-204) now distinguishes unsupported 204 headers from unsupported statuses.
 
 - Reject malformed UTF-8 before comparing contracts, seeding a database or replacing a draft from a file. Both CLIs and room initialization now use the same bounded file reader.

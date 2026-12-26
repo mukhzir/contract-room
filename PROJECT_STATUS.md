@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · Kubernetes version operation · December 26, 2026
+
+[Issue 23](https://github.com/mukhzir/contract-room/issues/23) adds explicit error outcomes and typed string defaults on required response properties. The [replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) verifies the original pinned version file and tests two synthetic changes. A missing `gitVersion` fails a client assertion. A new 401 produces a separate status finding without field evidence. The isolated operation now compiles (1 of 88). All ten complete documents still have unsupported features.
+
+Node 24.24.0 passed 83 tests locally with 98.45% line and 95.09% branch coverage across instrumented source. The independent interpreter checked 37,636 ordered pairs. Lint, the offline build, Chromium 158, all ten file hashes and the version replay passed. Existing reports stay immutable. OpenAI Codex implemented, tested and documented this change.
+
+Next, distinguish unused security scheme definitions from active requirements in the audit. The version document has a scheme definition and no explicit security requirement. The compiler still blocks the whole document.
+
 ## 0.2 in progress · HTTP 204 · December 26, 2026
 
 [Issue 20](https://github.com/mukhzir/contract-room/issues/20) adds a [DELETE comparison](README.md#what-if-a-successful-delete-stops-returning-json) to the CLI, review room and offline inspector. New statuses block approval. A shared 204 needs no body comparison. The [public sample](docs/openapi-audit.md#effect-of-supporting-http-204) has 60 operations with unsupported statuses, down from 64. All 88 still have blockers.

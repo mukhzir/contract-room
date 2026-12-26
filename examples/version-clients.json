@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Build monitor",
+    "uses": ["GET /version/"],
+    "checks": [
+      {"operation": "GET /version/", "pointer": "/gitVersion", "type": "string"}
+    ]
+  }
+]

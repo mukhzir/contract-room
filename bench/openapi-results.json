@@ -3,7 +3,7 @@
     "documents": 10,
     "compiledDocuments": 0,
     "operations": 88,
-    "supportedInIsolation": 0,
+    "supportedInIsolation": 1,
     "responseStatuses": {
       "200": 68,
       "201": 18,
@@ -29,28 +29,28 @@
     "operationBlockers": {
       "extension": 66,
       "parameters": 66,
-      "unsupportedResponseStatus": 60,
       "security": 58,
       "nonliteralPath": 47,
       "schema.format": 46,
-      "response.errorStatus": 43,
       "otherKeyword": 40,
       "otherMedia": 39,
       "schema.otherKeyword": 36,
       "schema.type": 35,
-      "schema.default": 32,
       "schema.pattern": 30,
       "servers": 28,
       "optionalRequest": 27,
+      "unsupportedResponseStatus": 26,
       "schema.composition": 25,
       "schema.nullable": 25,
+      "schema.default": 24,
       "missingJson": 23,
       "schema.enum": 23,
       "response.default": 22,
+      "response.errorContent": 14,
+      "response.headers": 8,
       "referenceSiblings": 6,
       "response.otherSuccess": 6,
-      "missingSupportedStatus": 2,
-      "response.headers": 2
+      "missingSupportedStatus": 2
     }
   },
   "files": [
@@ -68,10 +68,7 @@
       ],
       "operationBlockers": {
         "extension": 1,
-        "otherMedia": 1,
-        "response.errorStatus": 1,
-        "schema.default": 1,
-        "unsupportedResponseStatus": 1
+        "otherMedia": 1
       }
     },
     {
@@ -91,17 +88,16 @@
       "operationBlockers": {
         "extension": 15,
         "otherMedia": 15,
-        "response.errorStatus": 15,
-        "schema.default": 15,
-        "unsupportedResponseStatus": 15,
         "parameters": 14,
         "schema.composition": 14,
         "schema.type": 14,
         "nonliteralPath": 12,
+        "schema.default": 12,
         "missingJson": 7,
         "optionalRequest": 2,
         "response.otherSuccess": 2,
-        "schema.format": 2
+        "schema.format": 2,
+        "unsupportedResponseStatus": 2
       }
     },
     {
@@ -121,24 +117,23 @@
       "operationBlockers": {
         "extension": 12,
         "otherMedia": 12,
-        "response.errorStatus": 12,
-        "schema.default": 12,
-        "unsupportedResponseStatus": 12,
         "parameters": 11,
         "schema.composition": 11,
         "schema.type": 11,
         "nonliteralPath": 9,
+        "schema.default": 9,
         "schema.format": 8,
         "missingJson": 5,
         "optionalRequest": 2,
-        "response.otherSuccess": 2
+        "response.otherSuccess": 2,
+        "unsupportedResponseStatus": 2
       }
     },
     {
       "sha256": "9077133c6af1c993f466a91f9f870daaee779581adc2c3614176c273dd2f52a2",
       "compiles": false,
       "operations": 1,
-      "supportedInIsolation": 0,
+      "supportedInIsolation": 1,
       "responseStatuses": {
         "200": 1,
         "401": 1
@@ -146,11 +141,7 @@
       "documentFeatures": [
         "security"
       ],
-      "operationBlockers": {
-        "response.errorStatus": 1,
-        "schema.default": 1,
-        "unsupportedResponseStatus": 1
-      }
+      "operationBlockers": {}
     },
     {
       "sha256": "32a729f6373cf2f2bf801ac577bb2cd87505959e5de543585cdfe7981b5ffb97",
@@ -178,7 +169,7 @@
       "operationBlockers": {
         "parameters": 4,
         "response.default": 4,
-        "response.errorStatus": 4,
+        "response.errorContent": 4,
         "schema.enum": 4,
         "security": 4,
         "unsupportedResponseStatus": 4,
@@ -258,7 +249,7 @@
         "security": 2,
         "unsupportedResponseStatus": 2,
         "extension": 1,
-        "response.errorStatus": 1,
+        "response.errorContent": 1,
         "schema.default": 1,
         "schema.enum": 1
       }
@@ -298,9 +289,8 @@
         "schema.format": 11,
         "nonliteralPath": 6,
         "schema.type": 4,
-        "response.errorStatus": 1,
-        "schema.enum": 1,
-        "unsupportedResponseStatus": 1
+        "response.errorContent": 1,
+        "schema.enum": 1
       }
     },
     {
@@ -325,13 +315,12 @@
         "parameters": 9,
         "nonliteralPath": 8,
         "otherKeyword": 8,
-        "response.errorStatus": 8,
+        "response.errorContent": 8,
+        "response.headers": 8,
         "schema.format": 8,
-        "unsupportedResponseStatus": 8,
         "extension": 6,
         "schema.enum": 5,
         "optionalRequest": 4,
-        "response.headers": 2,
         "schema.nullable": 2,
         "schema.type": 2,
         "referenceSiblings": 1,

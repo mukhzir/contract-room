@@ -26,6 +26,7 @@ $('#cancel').onclick = () => $('#edit').close();
 $('#fix').onclick = () => load(examples.compatible);
 $('#created').onclick = () => load(examples['receipt-created'],examples.receipt,[]);
 $('#deleted').onclick = () => load(examples['delete-204'],examples.delete,[]);
+$('#version').onclick = () => load(examples['version-changed'],examples.version,examples['version-clients']);
 $('#query').onclick = () => load(examples['orders-regional'],examples.orders,[]);
 $('#broken').onclick = () => load(examples.proposal);
 $('#editor').onsubmit = e => {

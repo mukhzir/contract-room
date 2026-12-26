@@ -80,7 +80,17 @@ The first command exits 1 and names the missing `region`. The reverse comparison
 
 Run `node src/audit.js --details examples/baseline.json` or supply your own local OpenAPI 3.0 JSON files. The audit lists unsupported features together and shows which operations they affect. It reads files offline and leaves review decisions untouched.
 
-In a [reproducible sample of ten public specifications](docs/openapi-audit.md), none of the 88 operations fit the entire supported subset. Sixty declared response statuses outside 200, 201 and 204, and 66 had unsupported parameter declarations. The audit helps identify those limits before you set up a room.
+In a [sample of ten public specifications](docs/openapi-audit.md), **1 of 88 operations** compiled in isolation. Kubernetes `GET /version/` declares a JSON success and an unauthorized response. The [offline replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) tests both against the pinned source. All ten complete documents still have unsupported features, including security declarations.
+
+### Does a new error status break a field check?
+
+Try **Compare contracts → Load version example → Compare** in the offline inspector. The synthetic Build API changes two things. Its 200 response can omit `gitVersion`, which fails the build monitor’s check. The new 401 needs separate handling. Select **Next finding** to see why the checker reports the status without inventing an error body.
+
+```sh
+node src/cli.js examples/version.json examples/version-changed.json examples/version-clients.json
+```
+
+The command exits 1 with two findings and one failed field check.
 
 ## How it works
 
@@ -98,7 +108,7 @@ flowchart TD
 
 An existing client must still be able to send its old requests. It must also be able to read responses allowed by the new contract. The engine reverses the direction of comparison for responses. A decision requires a matching version inside the database transaction, so a late reviewer cannot approve a different revision.
 
-The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, [simple string query parameters](docs/api.md#query-parameters), required JSON request bodies where present and one or more explicit responses (JSON 200 or 201, or bodyless 204). The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
+The supported scope is intentionally narrow. Use OpenAPI 3.0 JSON documents with literal paths, [simple string query parameters](docs/api.md#query-parameters), required JSON request bodies where present and one or more explicit responses (JSON 200 or 201, or bodyless 204). Explicit 400–599 errors may also appear with only a description. The engine handles nested objects, arrays, required fields, primitive types, open or closed objects and local schema references. Unsupported comparison features block approval. This is a compatibility checker for that subset, not an OpenAPI conformance validator. See [limits and examples](docs/api.md).
 
 ## Verify and operate
 

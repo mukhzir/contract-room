@@ -11,13 +11,13 @@ node src/audit.js examples/baseline.json examples/proposal.json
 node src/audit.js --details examples/baseline.json
 ```
 
-Both sample documents compile even though comparing them reveals breaking changes. Use [the comparison CLI](../README.md#use-in-a-build) to test compatibility. To try a blocked document, add a second response to one operation in a local copy.
+Both sample documents compile even though comparing them reveals breaking changes. Use [the comparison CLI](../README.md#use-in-a-build) to test compatibility. To try a blocked document, add a response range to one operation in a local copy.
 
 ```sh
 sample=$(mktemp)
 node --input-type=module -e '
   import doc from "./examples/baseline.json" with {type:"json"};
-  doc.paths["/tracking"].get.responses["404"] = {description:"Missing"};
+  doc.paths["/tracking"].get.responses["4XX"] = {description:"Client error"};
   console.log(JSON.stringify(doc));
 ' > "$sample"
 node src/audit.js --details "$sample"
@@ -39,20 +39,20 @@ Results follow argument order. Each file includes the SHA-256 of its original by
 
 - **compiledDocuments** counts unchanged inputs accepted by the [production compiler](../src/core/input.js). Only this result determines whether the document fits the supported subset.
 - **supportedInIsolation** counts operations that compile alone with their path-level fields, API version, info and component schemas. Other operations and document-wide features such as security declarations are omitted for this diagnostic. A positive count does not authorize importing a partial contract.
-- **documentFeatures** counts each observed feature once per file. **operationBlockers** counts each category once per rejected operation. Categories overlap. A single GET with three error statuses and an unsupported query parameter counts once each toward unsupported response statuses, error statuses and parameters. **responseStatuses** includes declared codes across all explicit operations.
-- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 and 201 responses. It checks the fields of a 204 declaration without looking for JSON. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
+- **documentFeatures** counts each observed feature once per file. **operationBlockers** counts each category once per rejected operation. Categories overlap. A single GET with three documented error bodies and an unsupported query parameter counts once each toward error content and parameters. **responseStatuses** includes declared codes across all explicit operations.
+- The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 and 201 responses. It checks the fields of 204 and explicit error declarations without walking their content. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
 - The inventory identifies overlapping obstacles. It cannot predict how many operations will compile after adding one feature. The comparison CLI, service and browser never use the diagnostic projections to make decisions.
 
 ## Public sample · Replayed December 26, 2026
 
-**0 of 10 documents and 0 of 88 isolated operations compiled.** Every document declared security features outside the subset. Even without those document-level fields, each operation had another obstacle. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
+**0 of 10 documents and 1 of 88 isolated operations compiled.** Every document declared security features outside the subset. Kubernetes `GET /version/` compiled in isolation. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
 
 | Source | Files | Operations | Unsupported statuses | Unsupported parameters | Extensions | Declares 201 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Kubernetes](https://github.com/kubernetes/kubernetes/tree/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3) | 4 | 29 | 29 | 25 | 28 | 8 |
+| [Kubernetes](https://github.com/kubernetes/kubernetes/tree/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3) | 4 | 29 | 4 | 25 | 28 | 8 |
 | [PayPal](https://github.com/paypal/paypal-rest-api-specifications/tree/1d6f9b9ef2c04cac3e06762addbcb02c5cf93a01/openapi) | 3 | 22 | 22 | 16 | 5 | 3 |
-| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 9 | 25 | 33 | 7 |
-| Total | 10 | 88 | 60 | 66 | 66 | 18 |
+| [Twilio](https://github.com/twilio/twilio-oai/tree/67eef840d6932e4cb5f6f43db59cda2bbfcd82bf/spec/json) | 3 | 37 | 0 | 25 | 33 | 7 |
+| Total | 10 | 88 | 26 | 66 | 66 | 18 |
 
 We chose first-party JSON files with stable Git revisions and published licenses, small enough to process without splitting or conversion. The sample covers discovery, version information, autoscaling, events, product catalogs, webhooks, transaction reporting, accounts, lookups and monitoring. We excluded YAML, Swagger 2, OpenAPI 3.1, oversized files and training examples. The sample is deliberately small. Repeated conventions within each provider influence the totals. These rates apply only to these files.
 
@@ -72,6 +72,33 @@ node bench/corpus.js "$corpus"
 ```
 
 The last command runs entirely offline. Exit 0 means all hashes and the full [saved report](../bench/openapi-results.json) match, including unsupported results. A mismatch exits 2. CI verifies the report against its manifest and synthetic cases without downloading public documents.
+
+## Replay the Kubernetes version operation
+
+After downloading the sample, run the [version replay](../bench/version.js) in the same shell.
+
+```sh
+node bench/version.js "$corpus"
+```
+
+The command verifies the SHA-256 of the pinned [Kubernetes version document](https://github.com/kubernetes/kubernetes/blob/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3/version_openapi.json). The whole document must remain blocked by `components.securitySchemes`. Its one operation and local schemas must compile in isolation. The replay holds the isolated input in memory, writes no room data and makes no network requests.
+
+Two synthetic edits exercise the real operation. Start from a copy without the 401 and compare it with the original operation. The new status must trigger a break with no field failure. Then remove `gitVersion` from both the required list and the 200 schema’s properties. The generated JSON must omit the field and fail the reader’s string check. The replay exits 2 on a changed input hash or unexpected outcome. These are controlled comparisons, not changes observed between Kubernetes releases.
+
+### What changed in the audit?
+
+Compared with the [204 report](https://github.com/mukhzir/contract-room/blob/0bad7be000631e4b1022b22dfd6e8d51dd217e7a/bench/openapi-results.json), the same ten files produce these changes.
+
+| Operation count | Before | After | Reason |
+| --- | ---: | ---: | --- |
+| `unsupportedResponseStatus` | 60 | 26 | Twenty-five Kubernetes and nine Twilio operations clear the code check. Other declarations can still block comparison. |
+| `response.errorStatus` | 43 | 0 | The sample uses individual error codes. Ranges remain unsupported. |
+| `response.errorContent` | 0 | 14 | Five PayPal and nine Twilio operations document error bodies. |
+| `response.headers` | 2 | 8 | Eight Twilio operations declare error headers. Two already had headers on 204. |
+| `schema.default` | 32 | 24 | Eight Kubernetes operations clear this check with typed defaults on required response strings. |
+| `supportedInIsolation` | 0 | 1 | Only the version operation clears every operation check. |
+
+Twenty-nine Kubernetes operations declare 401 with only a description. Four still have an unsupported success status. The new diagnostics separate status recognition from body and header support. All remaining counts and file hashes are unchanged.
 
 ## Effect of supporting HTTP 201
 
