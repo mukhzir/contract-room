@@ -29,7 +29,7 @@
     "operationBlockers": {
       "extension": 66,
       "parameters": 66,
-      "unsupportedResponseStatus": 64,
+      "unsupportedResponseStatus": 60,
       "security": 58,
       "nonliteralPath": 47,
       "schema.format": 46,
@@ -47,9 +47,10 @@
       "missingJson": 23,
       "schema.enum": 23,
       "response.default": 22,
-      "response.otherSuccess": 15,
-      "missingSupportedStatus": 11,
-      "referenceSiblings": 6
+      "referenceSiblings": 6,
+      "response.otherSuccess": 6,
+      "missingSupportedStatus": 2,
+      "response.headers": 2
     }
   },
   "files": [
@@ -190,8 +191,6 @@
         "optionalRequest": 2,
         "otherKeyword": 2,
         "schema.default": 2,
-        "missingSupportedStatus": 1,
-        "response.otherSuccess": 1,
         "schema.type": 1
       }
     },
@@ -224,9 +223,9 @@
         "schema.format": 8,
         "schema.pattern": 7,
         "optionalRequest": 5,
-        "missingSupportedStatus": 4,
-        "response.otherSuccess": 4,
         "otherKeyword": 3,
+        "missingSupportedStatus": 2,
+        "response.otherSuccess": 2,
         "extension": 1,
         "schema.type": 1
       }
@@ -298,12 +297,10 @@
         "otherMedia": 11,
         "schema.format": 11,
         "nonliteralPath": 6,
-        "unsupportedResponseStatus": 5,
-        "missingSupportedStatus": 4,
-        "response.otherSuccess": 4,
         "schema.type": 4,
         "response.errorStatus": 1,
-        "schema.enum": 1
+        "schema.enum": 1,
+        "unsupportedResponseStatus": 1
       }
     },
     {
@@ -334,8 +331,7 @@
         "extension": 6,
         "schema.enum": 5,
         "optionalRequest": 4,
-        "missingSupportedStatus": 2,
-        "response.otherSuccess": 2,
+        "response.headers": 2,
         "schema.nullable": 2,
         "schema.type": 2,
         "referenceSiblings": 1,

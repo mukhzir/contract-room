@@ -19,7 +19,8 @@
 7. Completed [bounded SQLite lock acquisition](docs/sqlite-locks.md) with a second writer, conditional updates and explicit recovery after contention.
 8. Completed [draft recovery](https://github.com/mukhzir/contract-room/issues/16) with explicit reuse and event checks after a lost response.
 9. Completed [strict UTF-8 file decoding](https://github.com/mukhzir/contract-room/issues/18) across both CLIs, initial room seed and browser file picker.
-10. [Compare bodyless HTTP 204 responses](https://github.com/mukhzir/contract-room/issues/20) without generating a fictitious JSON body.
+10. Completed [bodyless HTTP 204 comparison](https://github.com/mukhzir/contract-room/issues/20) with a DELETE example, independent replay and persisted review checks.
+11. Check the Kubernetes version operation in isolation. Evaluate a description-only 401 and string defaults on required response fields while keeping document security features blocked.
 
 ## Later release decisions
 

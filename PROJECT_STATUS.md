@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · HTTP 204 · December 26, 2026
+
+[Issue 20](https://github.com/mukhzir/contract-room/issues/20) adds a [DELETE comparison](README.md#what-if-a-successful-delete-stops-returning-json) to the CLI, review room and offline inspector. New statuses block approval. A shared 204 needs no body comparison. The [public sample](docs/openapi-audit.md#effect-of-supporting-http-204) has 60 operations with unsupported statuses, down from 64. All 88 still have blockers.
+
+Node 24.24.0 passed 78 tests locally with 98.42% line and 94.95% branch coverage across instrumented source. The independent interpreter checked 9,409 ordered response sets. Lint, the offline build, Chromium 158 and replay of all ten pinned files passed. A local upgrade from 378d96e preserved the original unknown verdict and review tag. A new revision with the same 204 response received a breaking verdict. No database migration is required. OpenAI Codex implemented, tested and documented this change.
+
+Next, test the Kubernetes version operation against a description-only 401 and required string fields with defaults. Document-level security declarations remain outside this comparison.
+
 ## 0.2 in progress · Strict file decoding · December 14, 2026
 
 [Issue 18](https://github.com/mukhzir/contract-room/issues/18) reproduced a false clear verdict by replacing the first byte of each trackingId name with 0xfe in one copy of the baseline and 0xff in another. The CLI now exits 2 with no report. The shared file reader uses the audit's bounded read and fatal UTF-8 decoder. A rejected file import leaves the editor unchanged. Invalid first seeds roll back, and corrected inputs can initialize the same database. Existing stored documents are unchanged.

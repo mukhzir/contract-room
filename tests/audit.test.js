@@ -98,7 +98,7 @@ test('remote and file references are reported without I/O',async t=>{
 
 test('missing JSON, missing supported status, invalid schemas and unsupported media cannot imply support',()=>{
   const result = auditDocument(doc({
-    '/a':{get:{responses:{204:{description:'No content'}}}},
+    '/a':{get:{responses:{202:{description:'Accepted'}}}},
     '/b':{post:{requestBody:{required:true,content:{'text/plain':{}}},responses:{200:json(null)}}},
     '/c':{get:response({type:'object',required:['missing']})},
     '/d':{put:{responses:{200:{$ref:'#/components/responses/OK'}}}},

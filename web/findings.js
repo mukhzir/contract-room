@@ -19,6 +19,9 @@ const ruleName = issue => ({
 const responseCode = finding => finding.responseStatus ?? 200;
 
 function describe(f) {
+  if (f.rule === 'status' && f.responseStatus === 204) {
+    return 'HTTP 204 has no response body. A client that always parses JSON after success can fail here.';
+  }
   if (f.rule === 'queryRequired') return 'The existing request can omit this query parameter. The proposal requires it.';
   if (f.rule === 'status') return 'The proposal can return HTTP ' + f.responseStatus +
     '. A client that handles only the baseline status can reject this response even if the JSON matches.';

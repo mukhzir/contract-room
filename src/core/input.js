@@ -55,7 +55,7 @@ function keys(value, allowed, at) {
 
 const metadata = ['title', 'description', 'example'];
 const primitives = ['string', 'boolean', 'integer', 'number'];
-export const responseCodes = Object.freeze(['200','201']);
+export const responseCodes = Object.freeze(['200','201','204']);
 const verbs = ['get', 'put', 'post', 'patch', 'delete'];
 
 // A scalar form value has the same representation for either explode setting.
@@ -169,9 +169,17 @@ export function compile(doc) {
       keys(op.responses, responseCodes, where + '/responses');
       const responses = new Map();
       for (const [code,body] of Object.entries(op.responses)) {
-        responses.set(Number(code),jsonBody(body,where + '/responses/' + code,false));
+        const location = where + '/responses/' + code;
+        if (code === '204') {
+          keys(body, ['description'], location);
+          requireInput(typeof body.description === 'string', 'Expected a description at ' + location);
+          // A declared response without a body is distinct from an absent status.
+          responses.set(204, null);
+        } else {
+          responses.set(Number(code),jsonBody(body,location,false));
+        }
       }
-      requireInput(responses.size > 0,'Expected at least one JSON response at ' + where);
+      requireInput(responses.size > 0,'Expected at least one response at ' + where);
       const request = Object.hasOwn(op, 'requestBody') ? jsonBody(op.requestBody, where + '/requestBody', true) : null;
       operations.set(verb.toUpperCase() + ' ' + path, {request, responses, query});
     }
@@ -198,7 +206,8 @@ export function consumersFor(consumers, baseline) {
           check.pointer.length <= 512 && !/~(?![01])/.test(check.pointer),
           'Each response check needs a declared operation and JSON pointer.');
         let schema = baseline.get(check.operation).responses.get(checkStatus(check));
-        requireInput(schema,'Client check must select a declared baseline response status.');
+        requireInput(schema !== undefined,'Client check must select a declared baseline response status.');
+        requireInput(schema !== null,'HTTP 204 has no body to check.');
         for (const part of pointerParts(check.pointer)) {
           requireInput(schema.kind === 'object' && schema.required.has(part),
             'Client checks must follow required baseline response fields.');

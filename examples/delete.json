@@ -1,0 +1,24 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Session API", "version": "1.0"},
+  "paths": {
+    "/session": {
+      "delete": {
+        "responses": {
+          "200": {
+            "description": "Signed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["deleted"],
+                  "properties": {"deleted": {"type": "boolean"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

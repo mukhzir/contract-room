@@ -48,7 +48,7 @@ After 503 wait at least one second, reload the review and reconcile its tag, dec
 
 ## Input subset and bounds
 
-- OpenAPI 3.0.x JSON with a title and version. Literal paths only, using GET, POST, PUT, PATCH or DELETE. Each operation must declare JSON responses for 200, 201 or both. Codes outside this set, ranges, default responses, headers and alternate media types remain unsupported. Request bodies, if present, must be required JSON. A removed request body has unspecified acceptance and blocks a clear result.
+- OpenAPI 3.0.x JSON with a title and version. Literal paths only, using GET, POST, PUT, PATCH or DELETE. Each operation must declare at least one response. Use JSON for 200 and 201, and a description alone for 204. Codes outside this set, ranges, default responses, headers and alternate media types remain unsupported. Request bodies, if present, must be required JSON. A removed request body has unspecified acceptance and blocks a clear result.
 - Objects with named properties, declared required fields and boolean additionalProperties, arrays with one item schema, string, integer, number and boolean. Local component schema references resolve without fetching URLs. Recursive references, unions, enums, nullability, security definitions and unrecognized comparison keywords block a clear result. Titles, descriptions, examples and unused schema definitions are outside the wire comparison.
 - Unsupported baseline features prevent initialization. An unsupported candidate gives an unknown report or an input error. An unknown report may stop at the first unsupported feature. A clear report covers the stated wire subset only. It cannot predict business logic, actual server behavior or hidden client assumptions.
 - Use regular UTF-8 JSON files for CLI inputs and room seeds. The browser file picker also checks UTF-8 before replacing editor text. A single leading UTF-8 BOM is accepted. A literal U+FFFD is valid. Invalid byte sequences stop decoding, even inside a JSON string.
@@ -70,9 +70,11 @@ Try the [order search example](../README.md#what-if-a-filter-becomes-mandatory).
 
 ## How response codes affect review
 
-Each response finding includes a numeric `responseStatus` and its JSON `example`. The `status` field on the report still describes the comparison verdict. A new response code produces rule `status`, an empty pointer, the baseline and proposed status lists as strings, and an example from that new schema. Requests have no response status. Historical response findings without this field describe HTTP 200. Opening an old room preserves its original reports, including earlier unknown verdicts.
+Each response finding includes a numeric `responseStatus` and an `example`. The `status` field on the report still describes the comparison verdict. A new response code produces rule `status`, an empty pointer, the baseline and proposed status lists as strings, and an example from the new schema when the response carries JSON. Requests have no response status. Historical response findings without this field describe HTTP 200. Opening an old room preserves its original reports, including earlier unknown verdicts.
 
-A check applies to exactly one response. For an operation with two success codes, use two checks when the client relies on the same field in both. A 201-only baseline requires an explicit 201 for each check. Omit checks if only route usage is known. An unexpected status blocks approval independently of client field checks.
+Declare 204 as `"204": {"description":"Signed out"}`. A missing or non-string description is invalid. Any extra field, even empty `content` or `headers`, blocks verification. A 204 finding uses `example: null` to signal that there are no bytes to parse. It carries no failed field checks. A check targeting 204 is invalid even if the status exists. See [HTTP semantics §15.3.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5).
+
+A check applies to exactly one response. For an operation with two JSON success codes, use two checks when the client relies on the same field in both. A 201-only baseline requires an explicit 201 for each check. Omit checks if only route usage is known. An unexpected status blocks approval independently of client field checks.
 
 ```json
 [

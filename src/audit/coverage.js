@@ -93,7 +93,19 @@ function inspectBodies(operation, schemas, found) {
   for (const status of Object.keys(responses)) {
     if (responseCodes.includes(status)) {
       hasSupportedStatus = true;
-      body(responses[status],false);
+      const value = responses[status];
+      if (status === '204') {
+        if (!isMap(value)) {
+          found.add('missingOrInvalidBody');
+          continue;
+        }
+        features(value,['description','headers','content'],found);
+        if (Object.hasOwn(value,'headers')) found.add('response.headers');
+        if (Object.hasOwn(value,'content')) found.add('response.contentOn204');
+        if (typeof value.description !== 'string' && !Object.hasOwn(value,'$ref')) found.add('response.description');
+      } else {
+        body(value,false);
+      }
       continue;
     }
     if (status.startsWith('x-')) {
