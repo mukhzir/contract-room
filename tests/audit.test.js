@@ -56,7 +56,7 @@ test('counts all eight methods, shared parameters and several blockers once per 
   assert.deepEqual(result.responseStatuses,{200:8,201:1,400:1,500:1,default:1});
   assert.deepEqual(result.operationBlockers,{
     nonliteralPath:4,parameters:4,method:3,security:1,optionalRequest:1,
-    unsupportedResponseStatus:1,'response.default':1,'response.errorStatus':1
+    unsupportedResponseStatus:1,'response.default':1,'response.description':1
   });
   assert.ok(!Object.hasOwn(result,'locations'));
 });
@@ -183,4 +183,8 @@ test('pinned report reconciles by hash and the sample verifier rejects changed l
   assert.equal(result.status,2);
   assert.equal(result.stdout,'');
   assert.match(result.stderr,/SHA-256 mismatch/);
+  const version = spawnSync(process.execPath,['bench/version.js',dir],{encoding:'utf8'});
+  assert.equal(version.status,2);
+  assert.equal(version.stdout,'');
+  assert.match(version.stderr,/SHA-256 mismatch/);
 });

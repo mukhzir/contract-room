@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 const read = name => readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const names = ['baseline','proposal','consumers','compatible','receipt','receipt-created','orders','orders-regional',
-  'delete','delete-204'];
+  'delete','delete-204','version','version-changed','version-clients'];
 const examples = Object.fromEntries(names.map(name =>
   [name,JSON.parse(read('examples/'+name+'.json'))]));
 const main = read('web/index.html');

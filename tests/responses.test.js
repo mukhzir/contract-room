@@ -46,7 +46,7 @@ test('204 admits only a description and audit keeps independent blockers visible
   for (const bad of [null,[],{},42,{description:1}]) {
     assert.throws(()=>compile(doc({204:bad})),Invalid);
   }
-  const blocked = doc({204:{...empty,headers:{},content:{}},400:{}});
+  const blocked = doc({204:{...empty,headers:{},content:{}},'4XX':{}});
   assert.deepEqual(auditDocument(blocked).operationBlockers,{
     'response.headers':1,'response.contentOn204':1,unsupportedResponseStatus:1,'response.errorStatus':1
   });

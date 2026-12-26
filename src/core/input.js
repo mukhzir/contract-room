@@ -55,8 +55,15 @@ function keys(value, allowed, at) {
 
 const metadata = ['title', 'description', 'example'];
 const primitives = ['string', 'boolean', 'integer', 'number'];
-export const responseCodes = Object.freeze(['200','201','204']);
+export const successCodes = Object.freeze(['200','201','204']);
+export const errorCode = code => /^[45][0-9]{2}$/.test(code);
 const verbs = ['get', 'put', 'post', 'patch', 'delete'];
+
+// Only a required field must be present on the wire. Its default cannot
+// supply a missing value. Keep all request and optional defaults blocked.
+export function supportsDefault(schema, {request,required}) {
+  return !request && required && schema.type === 'string' && typeof schema.default === 'string';
+}
 
 // A scalar form value has the same representation for either explode setting.
 // Only query is supported, so the name alone identifies a parameter here.
@@ -107,7 +114,7 @@ export function compile(doc) {
   }
   requireInput(isMap(doc.paths) && Object.keys(doc.paths).length, 'Expected at least one path.');
   let budget = 5000;
-  function schema(s, at, stack = [], depth = 0) {
+  function schema(s, at, context, stack = [], depth = 0) {
     requireInput(--budget >= 0 && depth <= 16, 'Schema expansion limit exceeded.');
     requireInput(isMap(s), 'Expected schema at ' + at);
     if (Object.hasOwn(s, '$ref')) {
@@ -118,32 +125,38 @@ export function compile(doc) {
       supported(!stack.includes(name), at, 'Recursive schema reference.');
       const all = doc.components?.schemas ?? {};
       requireInput(Object.hasOwn(all, name), 'Missing schema ' + name);
-      return schema(all[name], s.$ref.slice(1), [...stack, name], depth + 1);
+      return schema(all[name], s.$ref.slice(1), context, [...stack, name], depth + 1);
     }
     const kind = s.type;
+    const {request} = context;
     if (primitives.includes(kind)) {
-      keys(s, ['type', ...metadata], at);
+      keys(s, ['type', 'default', ...metadata], at);
+      supported(!Object.hasOwn(s,'default') || supportsDefault(s,context), at + '/default',
+        'Only required string response fields support string defaults.');
       return {kind};
     }
     if (kind === 'array') {
       keys(s, ['type', 'items', ...metadata], at);
-      return {kind, items: schema(s.items, at + '/items', stack, depth + 1)};
+      return {kind, items: schema(s.items, at + '/items', {request}, stack, depth + 1)};
     }
     supported(kind === 'object', at, 'Unsupported or missing schema type.');
     keys(s, ['type', 'properties', 'additionalProperties', 'required', ...metadata], at);
     const properties = Object.hasOwn(s, 'properties') ? s.properties : {};
     requireInput(isMap(properties), 'Invalid properties at ' + at);
+    const names = Object.hasOwn(s, 'required') ? s.required : [];
+    requireInput(Array.isArray(names) && names.every(k => typeof k === 'string' && Object.hasOwn(properties,k)),
+      'Invalid required fields at ' + at);
+    const required = new Set(names);
+    requireInput(required.size === names.length, 'Invalid required fields at ' + at);
     const fields = new Map();
     for (const [name, sub] of Object.entries(properties)) {
       requireInput(name.length > 0 && name.length <= 100, 'Invalid field name.');
-      fields.set(name, schema(sub, at + '/properties/' + escapePart(name), stack, depth + 1));
+      fields.set(name, schema(sub, at + '/properties/' + escapePart(name),
+        {request,required:required.has(name)}, stack, depth + 1));
     }
-    const required = Object.hasOwn(s, 'required') ? s.required : [];
-    requireInput(Array.isArray(required) && new Set(required).size === required.length &&
-      required.every(k => fields.has(k)), 'Invalid required fields at ' + at);
     const open = Object.hasOwn(s, 'additionalProperties') ? s.additionalProperties : true;
     supported(typeof open === 'boolean', at, 'Schema-valued additionalProperties is unsupported.');
-    return {kind, fields, required: new Set(required), open};
+    return {kind, fields, required, open};
   }
 
   function jsonBody(body, at, input) {
@@ -152,7 +165,7 @@ export function compile(doc) {
     keys(body.content, ['application/json'], at + '/content');
     const media = body.content['application/json'];
     keys(media, ['schema', 'example'], at + '/content/application~1json');
-    return schema(media.schema, at + '/content/application~1json/schema');
+    return schema(media.schema, at + '/content/application~1json/schema', {request:input});
   }
 
   const operations = new Map();
@@ -166,20 +179,24 @@ export function compile(doc) {
       const where = at + '/' + verb;
       keys(op, ['summary', 'description', 'operationId', 'requestBody', 'responses', 'tags', 'parameters'], where);
       const query = queryParameters(op, where, inherited);
-      keys(op.responses, responseCodes, where + '/responses');
+      requireInput(isMap(op.responses), 'Expected responses at ' + where);
       const responses = new Map();
       for (const [code,body] of Object.entries(op.responses)) {
-        const location = where + '/responses/' + code;
-        if (code === '204') {
+        const location = where + '/responses/' + escapePart(code);
+        const error = errorCode(code);
+        supported(error || successCodes.includes(code), location, 'Unsupported response status: ' + code);
+        if (code === '204' || error) {
           keys(body, ['description'], location);
           requireInput(typeof body.description === 'string', 'Expected a description at ' + location);
-          // A declared response without a body is distinct from an absent status.
-          responses.set(204, null);
+          // No JSON schema. HTTP 204 forbids a body, errors leave it undocumented.
+          responses.set(Number(code), null);
         } else {
           responses.set(Number(code),jsonBody(body,location,false));
         }
       }
       requireInput(responses.size > 0,'Expected at least one response at ' + where);
+      supported(successCodes.some(code=>responses.has(Number(code))), where + '/responses',
+        'Expected at least one supported success response.');
       const request = Object.hasOwn(op, 'requestBody') ? jsonBody(op.requestBody, where + '/requestBody', true) : null;
       operations.set(verb.toUpperCase() + ' ' + path, {request, responses, query});
     }
@@ -207,7 +224,7 @@ export function consumersFor(consumers, baseline) {
           'Each response check needs a declared operation and JSON pointer.');
         let schema = baseline.get(check.operation).responses.get(checkStatus(check));
         requireInput(schema !== undefined,'Client check must select a declared baseline response status.');
-        requireInput(schema !== null,'HTTP 204 has no body to check.');
+        requireInput(schema !== null,'HTTP ' + checkStatus(check) + ' has no body schema to check.');
         for (const part of pointerParts(check.pointer)) {
           requireInput(schema.kind === 'object' && schema.required.has(part),
             'Client checks must follow required baseline response fields.');

@@ -1,0 +1,28 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Build API", "version": "2.0"},
+  "paths": {
+    "/version/": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Running build",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Build"}}}
+          },
+          "401": {"description": "Unauthorized"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Build": {
+        "type": "object",
+        "required": ["platform"],
+        "properties": {
+          "platform": {"type": "string", "default": ""}
+        }
+      }
+    }
+  }
+}
