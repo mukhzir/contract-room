@@ -51,6 +51,27 @@
       "referenceSiblings": 6,
       "response.otherSuccess": 6,
       "missingSupportedStatus": 2
+    },
+    "security": {
+      "schemes": {
+        "defined": 10,
+        "unreferenced": 4,
+        "selected": 6
+      },
+      "root": {
+        "absent": 7,
+        "required": 3
+      },
+      "sources": {
+        "absent": 30,
+        "local": 21,
+        "override": 37
+      },
+      "effective": {
+        "absent": 30,
+        "required": 58
+      },
+      "problems": {}
     }
   },
   "files": [
@@ -69,6 +90,23 @@
       "operationBlockers": {
         "extension": 1,
         "otherMedia": 1
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 1,
+          "selected": 0
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "absent": 1
+        },
+        "effective": {
+          "absent": 1
+        },
+        "problems": {}
       }
     },
     {
@@ -98,6 +136,23 @@
         "response.otherSuccess": 2,
         "schema.format": 2,
         "unsupportedResponseStatus": 2
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 1,
+          "selected": 0
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "absent": 15
+        },
+        "effective": {
+          "absent": 15
+        },
+        "problems": {}
       }
     },
     {
@@ -127,6 +182,23 @@
         "optionalRequest": 2,
         "response.otherSuccess": 2,
         "unsupportedResponseStatus": 2
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 1,
+          "selected": 0
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "absent": 12
+        },
+        "effective": {
+          "absent": 12
+        },
+        "problems": {}
       }
     },
     {
@@ -141,7 +213,24 @@
       "documentFeatures": [
         "security"
       ],
-      "operationBlockers": {}
+      "operationBlockers": {},
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 1,
+          "selected": 0
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "absent": 1
+        },
+        "effective": {
+          "absent": 1
+        },
+        "problems": {}
+      }
     },
     {
       "sha256": "32a729f6373cf2f2bf801ac577bb2cd87505959e5de543585cdfe7981b5ffb97",
@@ -183,6 +272,23 @@
         "otherKeyword": 2,
         "schema.default": 2,
         "schema.type": 1
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 0,
+          "selected": 1
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "local": 4
+        },
+        "effective": {
+          "required": 4
+        },
+        "problems": {}
       }
     },
     {
@@ -219,6 +325,25 @@
         "response.otherSuccess": 2,
         "extension": 1,
         "schema.type": 1
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 0,
+          "selected": 1
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "local": 15,
+          "absent": 1
+        },
+        "effective": {
+          "required": 15,
+          "absent": 1
+        },
+        "problems": {}
       }
     },
     {
@@ -252,6 +377,23 @@
         "response.errorContent": 1,
         "schema.default": 1,
         "schema.enum": 1
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 0,
+          "selected": 1
+        },
+        "root": {
+          "absent": 1
+        },
+        "sources": {
+          "local": 2
+        },
+        "effective": {
+          "required": 2
+        },
+        "problems": {}
       }
     },
     {
@@ -291,6 +433,23 @@
         "schema.type": 4,
         "response.errorContent": 1,
         "schema.enum": 1
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 0,
+          "selected": 1
+        },
+        "root": {
+          "required": 1
+        },
+        "sources": {
+          "override": 23
+        },
+        "effective": {
+          "required": 23
+        },
+        "problems": {}
       }
     },
     {
@@ -326,6 +485,23 @@
         "referenceSiblings": 1,
         "schema.otherKeyword": 1,
         "servers": 1
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 0,
+          "selected": 1
+        },
+        "root": {
+          "required": 1
+        },
+        "sources": {
+          "override": 10
+        },
+        "effective": {
+          "required": 10
+        },
+        "problems": {}
       }
     },
     {
@@ -354,6 +530,23 @@
         "nonliteralPath": 2,
         "schema.enum": 2,
         "schema.type": 2
+      },
+      "security": {
+        "schemes": {
+          "defined": 1,
+          "unreferenced": 0,
+          "selected": 1
+        },
+        "root": {
+          "required": 1
+        },
+        "sources": {
+          "override": 4
+        },
+        "effective": {
+          "required": 4
+        },
+        "problems": {}
       }
     }
   ]
