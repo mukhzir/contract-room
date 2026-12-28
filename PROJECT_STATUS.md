@@ -1,5 +1,13 @@
 # Engineering record
 
+## 0.2 in progress · Security diagnostics · December 28, 2026
+
+[Issue 25](https://github.com/mukhzir/contract-room/issues/25) adds a read-only security inventory to the CLI and a [standalone browser audit](README.md#which-routes-inherit-a-sign-in-requirement). The [ten-file replay](docs/openapi-audit.md#security-results-on-the-pinned-sample) found four unreferenced definitions, 21 local rules, 37 overrides and 30 operations without a declaration. Every previous counter and the Kubernetes version replay stayed unchanged. One of 88 operations compiles in isolation. All ten complete documents remain blocked.
+
+Node 24.24.0 passed 92 tests, including 64 combinations of document and operation rules. Coverage across instrumented source was 98.59% of lines and 95.74% of branches. Lint, both offline builds and Chromium 158 passed. A separate local browser run imported all ten pinned files, revealed the paths and exported summaries matching the CLI counts without external requests. OpenAI Codex implemented, tested and documented this change.
+
+Next, evaluate unreferenced local scheme definitions separately from applied requirements. Any comparison change needs full-document and approval tests, including an operation that adds a security requirement.
+
 ## 0.2 in progress · Kubernetes version operation · December 26, 2026
 
 [Issue 23](https://github.com/mukhzir/contract-room/issues/23) adds explicit error outcomes and typed string defaults on required response properties. The [replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) verifies the original pinned version file and tests two synthetic changes. A missing `gitVersion` fails a client assertion. A new 401 produces a separate status finding without field evidence. The isolated operation now compiles (1 of 88). All ten complete documents still have unsupported features.

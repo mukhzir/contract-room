@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show defined, inherited and overridden security requirements in the [offline audit](docs/openapi-audit.md#which-operations-use-a-security-scheme). The new [browser example](README.md#which-routes-inherit-a-sign-in-requirement) supports local JSON and path-free exports. Comparison and approval behavior are unchanged.
+
 - Keep the selected finding visible when paging on small screens and retain keyboard focus at both ends of the list.
 
 - Compare description-only 400–599 errors and accept string defaults on required string response properties. Try the [version example](README.md#does-a-new-error-status-break-a-field-check). The [replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) verifies an isolated Kubernetes operation and distinguishes unsupported error bodies from unsupported codes.

@@ -21,7 +21,8 @@
 9. Completed [strict UTF-8 file decoding](https://github.com/mukhzir/contract-room/issues/18) across both CLIs, initial room seed and browser file picker.
 10. Completed [bodyless HTTP 204 comparison](https://github.com/mukhzir/contract-room/issues/20) with a DELETE example, independent replay and persisted review checks.
 11. Completed the [Kubernetes version replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation). The isolated operation compiles. All ten complete documents remain blocked.
-12. Distinguish unused security scheme definitions from active security requirements in audit diagnostics. Preserve full-document checks and test both global and operation-level requirements.
+12. Completed the [security inventory](docs/openapi-audit.md#which-operations-use-a-security-scheme) and standalone audit. Four of ten definitions are unreferenced. All comparison gates remain in place.
+13. Evaluate whether documents containing only unused local scheme definitions can enter review. Start with the full Kubernetes version file and keep explicit security requirements, references and ambiguous declarations blocked.
 
 ## Later release decisions
 
