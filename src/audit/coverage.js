@@ -1,5 +1,6 @@
 import {compile, errorCode, escapePart, Invalid, isMap, queryParameters, requireInput,
   successCodes, supportsDefault, Unsupported} from '../core/input.js';
+import {securityInventory,summarizeSecurity} from './security.js';
 
 const methods = ['get','put','post','patch','delete','head','options','trace'];
 const standard = ['summary','description','operationId','tags','responses','requestBody','parameters'];
@@ -144,6 +145,7 @@ export function auditDocument(doc,{details=false}={}) {
   requireInput(isMap(components) && (!Object.hasOwn(components,'schemas') || isMap(components.schemas)),
     'Invalid components.');
   const schemas = components.schemas ?? {};
+  const security = securityInventory(doc,details);
   const global = new Set();
   features(doc,['openapi','info','components','paths'],global);
   features(components,['schemas'],global);
@@ -163,6 +165,7 @@ export function auditDocument(doc,{details=false}={}) {
       requireInput(++operations <= 1000,'Expected up to 1,000 operations.');
       const op = item[method];
       requireInput(isMap(op),'Invalid operation.');
+      security.observe(op,path,method);
       if (isMap(op.responses)) {
         for (const code of Object.keys(op.responses)) {
           if (/^(?:[1-5](?:\d\d|XX)|default)$/.test(code)) increment(responseStatuses,code);
@@ -194,7 +197,7 @@ export function auditDocument(doc,{details=false}={}) {
   requireInput(operations > 0,'No explicit operations.');
   return {compiles:accepts(doc),operations,supportedInIsolation,
     responseStatuses:ranked(responseStatuses),documentFeatures:[...global].sort(),
-    operationBlockers:ranked(blockers),...(details ? {locations} : {})};
+    operationBlockers:ranked(blockers),...security.report(),...(details ? {locations} : {})};
 }
 
 export function summarize(files) {
@@ -210,5 +213,5 @@ export function summarize(files) {
   }
   return {documents:files.length,compiledDocuments,operations,supportedInIsolation,
     responseStatuses:ranked(responseStatuses),documentFeatures:ranked(documentFeatures),
-    operationBlockers:ranked(operationBlockers)};
+    operationBlockers:ranked(operationBlockers),security:summarizeSecurity(files)};
 }

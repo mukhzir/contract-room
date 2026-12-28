@@ -26,6 +26,12 @@ The [independent interpreter](../tests/core.test.js) assigns either no schema or
 
 A default on a required string response property cannot change which payloads are valid. The sender must supply the field. Optional and request defaults could affect how a consumer interprets omissions, so they remain outside the model. The compiler passes direction and field requirements through local references. The diagnostic walker records visited components separately for request, required response and other response uses. Otherwise the first accepted use of a reference could mask an unsupported second use in the audit.
 
+### Why inspect security before compiling an isolated operation?
+
+Isolation removes document-level declarations. An operation can therefore compile alone while inheriting a requirement. The [security inventory](../src/audit/security.js) observes each explicit operation before the isolation check. It parses the root once, records overrides independently and counts referenced and selected definitions in separate sets. Inherited operations reuse the root classification. No diagnostic reaches the decision path. [Tests](../tests/security.test.js) submit a claimed clear report alongside a blocked contract and verify the service recomputes the verdict.
+
+The standalone audit bundles the same compiler and inventory. It reads one local file at a time and discards superseded reads. Only the on-screen operation list receives route pointers. The summary download excludes both location arrays. A restrictive content policy disables network requests and the page has no review credentials or database adapter.
+
 ## Boundaries
 
 | Module | Responsibility |

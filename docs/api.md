@@ -46,6 +46,10 @@ One writer per room process can wait for SQLite. During contention a competing m
 
 After 503 wait at least one second, reload the review and reconcile its tag, decision and history before attempting a new write. If a competing writer committed, the original tag will fail with 412. Do not automatically apply a previous approval to the new version. If a response was lost, check whether the change committed first. The server retries only acquisition of the writer lock. See the [contention tests](sqlite-locks.md).
 
+## Offline security diagnostics
+
+The [audit report](openapi-audit.md#read-the-security-counts) adds a `security` object to each file and the batch summary. With `--details`, `securityLocations` covers every explicit operation, including inherited rules on operations that compile in isolation. The HTTP review API and its approval checks are unchanged. The offline browser export contains the same counts for one document without the CLI batch wrapper, input hash or locations.
+
 ## Input subset and bounds
 
 - OpenAPI 3.0.x JSON with a title and version. Literal paths only, using GET, POST, PUT, PATCH or DELETE. Each operation must declare at least one supported success. Use JSON for 200 and 201, and a description alone for 204. You can also declare individual 400–599 responses with only a string description. Codes outside this set, ranges, default responses, headers and alternate media types remain unsupported. Request bodies, if present, must be required JSON. A removed request body has unspecified acceptance and blocks a clear result.

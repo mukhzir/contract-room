@@ -82,6 +82,12 @@ Run `node src/audit.js --details examples/baseline.json` or supply your own loca
 
 In a [sample of ten public specifications](docs/openapi-audit.md), **1 of 88 operations** compiled in isolation. Kubernetes `GET /version/` declares a JSON success and an unauthorized response. The [offline replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) tests both against the pinned source. All ten complete documents still have unsupported features, including security declarations.
 
+### Which routes inherit a sign-in requirement?
+
+Run `npm run audit:page` and open `Contract-Room-Audit.html` in a browser. Switch **Default requirement** to **Sign-in optional**. The reminders route follows the change. Health and calendar keep their own rules. Select a route to see why.
+
+Choose **Open JSON** to inspect an OpenAPI 3.0 file locally. Imported paths start hidden. **Save summary JSON** omits paths, scheme names and scope values, even after you reveal paths. The audit describes the file and cannot grant approval. The [CLI example and measured counts](docs/openapi-audit.md#which-operations-use-a-security-scheme) explain how 10 definitions translate to requirements on 58 of 88 operations.
+
 ### Does a new error status break a field check?
 
 Try **Compare contracts → Load version example → Compare** in the offline inspector. The synthetic Build API changes two things. Its 200 response can omit `gitVersion`, which fails the build monitor’s check. The new 401 needs separate handling. Select **Next finding** to see why the checker reports the status without inventing an error body.

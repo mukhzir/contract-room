@@ -1,0 +1,30 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Schedule API", "version": "1.0"},
+  "components": {
+    "securitySchemes": {
+      "session": {"type": "http", "scheme": "bearer"},
+      "legacy": {"type": "apiKey", "in": "header", "name": "X-Example-Key"}
+    }
+  },
+  "security": [{"session": []}],
+  "paths": {
+    "/reminders": {
+      "delete": {
+        "responses": {"204": {"description": "Reminders cleared"}}
+      }
+    },
+    "/health": {
+      "get": {
+        "security": [],
+        "responses": {"204": {"description": "Ready"}}
+      }
+    },
+    "/calendar": {
+      "get": {
+        "security": [{}, {"session": []}],
+        "responses": {"204": {"description": "No events"}}
+      }
+    }
+  }
+}

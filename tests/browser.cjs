@@ -245,6 +245,7 @@ async function main() {
       assert.equal(await p.textContent('.example h3'),'Proposed HTTP 200 response');
       console.log('Offline comparison, status-specific checks and encoded query example passed.');
     }
+    await require('./audit-browser.cjs')(pageAt,checkWidths);
     assert.deepEqual(faults,[]);
   } finally { await browser.close(); }
 }

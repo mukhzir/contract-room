@@ -33,7 +33,7 @@ Expect exit 1 and the pointer `/paths/~1tracking/get` with both `unsupportedResp
 
 Supply 1–32 regular UTF-8 JSON files up to 1 MiB each. The parser rejects duplicate keys and nesting deeper than 60. The audit requires an OpenAPI 3.0.x envelope, title, version and 1–1,000 explicit operations. A malformed envelope stops the batch. A malformed schema inside an operation can instead appear as a compiler rejection. This is a subset check, so it cannot establish OpenAPI conformance.
 
-Results follow argument order. Each file includes the SHA-256 of its original bytes. The default output omits file paths, API routes, examples and field names. Use `--details` locally to include escaped JSON pointers for blocked operations. Keep detailed output private if route names are sensitive. References cannot trigger network requests or reads of other files.
+Results follow argument order. Each file includes the SHA-256 of its original bytes. The default output omits file paths, API routes, examples and field names. Use `--details` locally to include escaped JSON pointers for blocked operations in `locations` and for all inspected operations in `securityLocations`. Keep detailed output private if route names are sensitive. References cannot trigger network requests or reads of other files.
 
 ## How to interpret the counts
 
@@ -43,7 +43,50 @@ Results follow argument order. Each file includes the SHA-256 of its original by
 - The denominator includes GET, PUT, POST, DELETE, PATCH, HEAD, OPTIONS and TRACE entries under paths. Empty path items and vendor extension entries contribute no operations. The diagnostic walker follows named local schema references through properties and arrays in JSON request bodies and JSON 200 and 201 responses. It checks the fields of 204 and explicit error declarations without walking their content. It skips unused definitions, examples, other response bodies and alternatives inside unsupported compositions. It stops after 5,000 visits per operation or depth 16. A compiler rejection without a recognized feature receives `otherCompilerRejection`.
 - The inventory identifies overlapping obstacles. It cannot predict how many operations will compile after adding one feature. The comparison CLI, service and browser never use the diagnostic projections to make decisions.
 
-## Public sample · Replayed December 26, 2026
+## Which operations use a security scheme?
+
+Run the [three-route example](../examples/security.json) with the CLI.
+
+```sh
+node src/audit.js --details examples/security.json
+```
+
+Expect exit 1. The compiler blocks security declarations during comparison. The separate audit can still explain each operation, even when it compiles in isolation.
+
+| Operation | Source | Effective rule |
+| --- | --- | --- |
+| DELETE /reminders | Inherited | Requires the document’s session scheme |
+| GET /health | Override | An empty list clears the default |
+| GET /calendar | Override | An empty object offers anonymous access alongside the session alternative |
+
+The audit observes declarations in this file. It cannot establish what a running service enforces. See the OpenAPI 3.0 [component definitions](https://spec.openapis.org/oas/v3.0.4.html#components-object), [operation overrides](https://spec.openapis.org/oas/v3.0.4.html#operation-object) and [security requirements](https://spec.openapis.org/oas/v3.0.4.html#security-requirement-object).
+
+### Read the security counts
+
+Each file and the batch summary include a `security` object. Each count refers to a different unit. A missing category has count zero.
+
+| Group | Unit | Interpretation |
+| --- | --- | --- |
+| `schemes` | Named entries per file | `defined` counts all entries. `unreferenced` counts entries never named in a root or operation requirement. `selected` counts distinct entries in interpretable requirements used by at least one operation, including optional alternatives. An overridden root can reference a scheme that no operation selects. |
+| `root` | Documents | Classifies the top-level declaration once, including when every operation overrides it. |
+| `sources` | Operations | `inherited` uses the root. `override` replaces it. `local` declares a rule with no root. `absent` has neither. |
+| `effective` | Operations | `required` has only named alternatives. `optional` mixes named and anonymous alternatives. `anonymous` has only empty objects. `empty` means an explicit empty list. `absent` leaves the rule unspecified. `unknown` flags a problem. The root uses the same categories. |
+| `problems` | Declarations | Each issue counts once where it is declared. A missing name at the root counts once even if a thousand operations inherit it. A malformed definitions map is counted once per file. |
+
+The auditor checks scheme names, basic scheme shapes, requirement objects and scope arrays. OAuth and OpenID Connect accept string scope lists. HTTP and API key schemes require empty lists. An invalid choice makes the entire declaration unknown even if another choice is anonymous. Scheme entries with invalid shapes or unresolved references also contribute to `schemes.invalid` or `schemes.unresolved`. The audit never follows scheme references, checks endpoint availability or validates OAuth flows. It counts only explicit operations under `paths`.
+
+### Security results on the pinned sample
+
+| Provider | Definitions | Unreferenced | Local operations | Overrides | No declaration |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kubernetes | 4 | 4 | 0 | 0 | 29 |
+| PayPal | 3 | 0 | 21 | 0 | 1 |
+| Twilio | 3 | 0 | 0 | 37 | 0 |
+| Total | 10 | 4 | 21 | 37 | 30 |
+
+All 37 Twilio operations explicitly repeat the root requirement. They count as overrides because the presence of the operation field determines the source. Across the sample, 58 operations require a named scheme, 30 have no declaration and none inherit a root. All counters present in the [previous report](https://github.com/mukhzir/contract-room/blob/909a02e6f8bf5244475aee043858321d17c73857/bench/openapi-results.json) are unchanged.
+
+## Public sample · Replayed December 28, 2026
 
 **0 of 10 documents and 1 of 88 isolated operations compiled.** Every document declared security features outside the subset. Kubernetes `GET /version/` compiled in isolation. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
 

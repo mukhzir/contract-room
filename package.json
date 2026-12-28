@@ -22,7 +22,8 @@
     "lint": "node tools/check.js",
     "format": "node tools/check.js --write",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" tests/*.test.js",
-    "offline": "node tools/offline.js"
+    "offline": "node tools/offline.js",
+    "audit:page": "node tools/audit-page.js"
   },
   "license": "MIT"
 }

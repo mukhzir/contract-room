@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Security audit · Contract Room</title>
+  <style>/* THEME */</style>
+</head>
+<body>
+  <header><div class="wrap top">
+    <div class="brand"><!-- MARK -->Contract Room</div>
+    <span class="offline">Runs offline</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div><div class="eyebrow">OpenAPI security audit</div>
+        <h1 id="title">Schedule API</h1>
+        <p id="subtitle"></p>
+      </div>
+      <div class="actions">
+        <button id="reset">Reset example</button>
+        <button id="open" class="primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+          Open JSON
+        </button>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <p role="alert" id="error" hidden></p>
+    <div class="layout">
+      <aside>
+        <section class="card settings">
+          <h2>Document settings</h2>
+          <div id="experiment">
+            <label for="root">Default requirement</label>
+            <select id="root">
+              <option value="required">Sign-in required</option>
+              <option value="optional">Sign-in optional</option>
+              <option value="absent">No declaration</option>
+            </select>
+            <p>Change the example’s default and see which operations follow it.</p>
+          </div>
+          <p id="localRoot" hidden></p>
+          <h3>Security schemes</h3>
+          <dl>
+            <div><dt>Defined</dt><dd id="defined"></dd></div>
+            <div><dt>Used by operations</dt><dd id="selected"></dd></div>
+            <div><dt>Never referenced</dt><dd id="unused"></dd></div>
+          </dl>
+        </section>
+        <section class="card compatibility">
+          <h2>Comparison support</h2>
+          <strong id="verdict"></strong>
+          <p id="explanation"></p>
+          <button id="download">Save summary JSON</button>
+        </section>
+      </aside>
+      <section class="card operations">
+        <div class="overview">
+          <div class="heading"><h2>Operation requirements</h2><span id="total"></span></div>
+          <div class="chart" aria-hidden="true" id="bar"></div>
+          <div class="legend" id="legend" aria-live="polite"></div>
+        </div>
+        <div class="tools">
+          <label for="filter">Source</label>
+          <select id="filter">
+            <option value="all">All sources</option>
+            <option value="inherited">Inherited</option>
+            <option value="override">Override</option>
+            <option value="local">Local only</option>
+            <option value="absent">No declaration</option>
+          </select>
+          <label id="paths" hidden><input type="checkbox" id="reveal"> Show paths</label>
+        </div>
+        <div class="labels"><span>Operation</span><span>Source</span><span>Effective rule</span></div>
+        <div id="rows"></div>
+        <p id="notes"></p>
+      </section>
+    </div>
+    <footer>OpenAPI 3.0 JSON up to 1 MiB. Files stay in this tab. The audit reads declarations and cannot verify live access or approve a change.</footer>
+  </main>
+  <script type="module">/* PROGRAM */</script>
+</body>
+</html>
