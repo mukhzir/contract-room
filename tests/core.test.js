@@ -112,6 +112,22 @@ function accepts(s, x) {
       ? accepts(s.properties[k],v) : s.additionalProperties !== false);
 }
 
+test('an unused key preserves evidence when a rollback drops an optional string constraint',()=>{
+  const withKey = schema=>({...doc(schema),components:{securitySchemes:{
+    VersionKey:{type:'apiKey',in:'header',name:'X-Version-Key'}
+  }}});
+  const older = field(null);
+  const newer = field(text);
+  assert.equal(analyze(withKey(older),withKey(newer)).status,'clear');
+  const rollback = analyze(withKey(newer),withKey(older));
+  assert.equal(rollback.status,'breaking');
+  const [finding] = rollback.findings;
+  assert.equal(finding.rule,'constrained');
+  assert.deepEqual(finding.example,{x:null});
+  assert.equal(accepts(older,finding.example),true);
+  assert.equal(accepts(newer,finding.example),false);
+});
+
 test('finite model check: every witness separates the schemas, no missed sampled failures', () => {
   const primitives = ['string','integer','number','boolean'].map(type => ({type}));
   const objects = [field(null),field(null,false,false)];

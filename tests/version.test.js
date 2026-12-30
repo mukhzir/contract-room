@@ -106,6 +106,7 @@ test('the isolated version probe never authorizes an unsupported full document',
   const proposed = version({401:unauthorized});
   const full = structuredClone(proposed);
   full.components.securitySchemes = {Token:{type:'apiKey',in:'header',name:'authorization'}};
+  full.security = [{Token:[]}];
   const audit = auditDocument(full);
   assert.equal(audit.compiles,false);
   assert.equal(audit.supportedInIsolation,1);

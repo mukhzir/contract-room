@@ -1,7 +1,7 @@
 {
   "summary": {
     "documents": 10,
-    "compiledDocuments": 0,
+    "compiledDocuments": 1,
     "operations": 88,
     "supportedInIsolation": 1,
     "responseStatuses": {
@@ -203,7 +203,7 @@
     },
     {
       "sha256": "9077133c6af1c993f466a91f9f870daaee779581adc2c3614176c273dd2f52a2",
-      "compiles": false,
+      "compiles": true,
       "operations": 1,
       "supportedInIsolation": 1,
       "responseStatuses": {

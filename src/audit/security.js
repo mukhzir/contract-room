@@ -25,7 +25,7 @@ function counters() {
   return {schemes:{},root:{},sources:{},effective:{},problems:{}};
 }
 
-// The compiler deliberately rejects security declarations. These diagnostics
+// The compiler deliberately rejects security requirements. These diagnostics
 // describe the submitted document only, including operations that pass isolation.
 export function securityInventory(doc,details) {
   const result = counters();

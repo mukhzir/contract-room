@@ -39,6 +39,7 @@ module.exports = async function auditBrowser(pageAt,checkWidths) {
     };
     await upload(Buffer.from(JSON.stringify(doc)));
     await page.waitForSelector('#title:has-text("Local contract")');
+    assert.match(await page.textContent('#explanation'),/Explicit security rules/);
     assert.equal(await page.textContent('code'),'Operation 1');
     assert.doesNotMatch(await page.innerText('body'),/private/i);
     await page.check('#reveal');
@@ -65,6 +66,14 @@ module.exports = async function auditBrowser(pageAt,checkWidths) {
     assert.equal(await page.isChecked('#reveal'),false);
     assert.equal(await page.locator('details').count(),3);
     assert.equal(await page.isHidden('#error'),true);
+    const version = require('../examples/version.json');
+    await upload(Buffer.from(JSON.stringify(version)));
+    await page.waitForSelector('#unused:has-text("1")');
+    assert.equal(await page.textContent('#verdict'),'Supported contract');
+    assert.equal(await page.textContent('.badge'),'Unspecified');
+    await upload(Buffer.from(JSON.stringify({...version,servers:[]})));
+    await page.waitForSelector('#verdict:has-text("Unsupported contract")');
+    assert.doesNotMatch(await page.textContent('#explanation'),/security/i);
     assert.deepEqual(external,[]);
     console.log('Offline audit, rule changes, source filters, private import, redacted export and recovery passed.');
   } finally {

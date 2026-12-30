@@ -32,6 +32,12 @@ Isolation removes document-level declarations. An operation can therefore compil
 
 The standalone audit bundles the same compiler and inventory. It reads one local file at a time and discards superseded reads. Only the on-screen operation list receives route pointers. The summary download excludes both location arrays. A restrictive content policy disables network requests and the page has no review credentials or database adapter.
 
+### When can a definition be ignored during wire comparison?
+
+[OpenAPI components](https://spec.openapis.org/oas/v3.0.4.html#components-object) acquire meaning when used outside the component collection. The compiler validates every [inline header key](api.md#unused-api-keys). Its separate root and operation allowlists reject every `security` field. Schema references can reach only `components.schemas`. Together those checks exclude every way the supported subset could apply a key. Expanding either allowlist requires revisiting this assumption.
+
+The compiler builds its operation map directly from the original document. It leaves scheme definitions in the room's baseline and every submitted revision. The [tests](../tests/unused-keys.test.js) exercise a second operation that activates a key and a root overridden everywhere. Even zero selected schemes in the audit cannot authorize either document.
+
 ## Boundaries
 
 | Module | Responsibility |

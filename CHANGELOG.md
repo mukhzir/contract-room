@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compare complete documents with [unused inline header API keys](docs/api.md#unused-api-keys). Explicit requirements and scheme references still block approval. The [Kubernetes replay](docs/openapi-audit.md#compare-two-kubernetes-releases) checks a real upgrade and rollback alongside synthetic changes.
+
 - Show defined, inherited and overridden security requirements in the [offline audit](docs/openapi-audit.md#which-operations-use-a-security-scheme). The new [browser example](README.md#which-routes-inherit-a-sign-in-requirement) supports local JSON and path-free exports. Comparison and approval behavior are unchanged.
 
 - Keep the selected finding visible when paging on small screens and retain keyboard focus at both ends of the list.

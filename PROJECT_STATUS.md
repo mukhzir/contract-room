@@ -1,5 +1,15 @@
 # Engineering record
 
+## 0.2 in progress · Complete Kubernetes version document · December 30, 2026
+
+[Issue 27](https://github.com/mukhzir/contract-room/issues/27) adds [unused header API key support](docs/api.md#unused-api-keys). The original Kubernetes version file now compiles with its definition intact. The [ten-file replay](docs/openapi-audit.md) improved from zero to one complete document. Isolated operation support stayed at 1 of 88. All ten source hashes matched.
+
+The [release replay](docs/openapi-audit.md#compare-two-kubernetes-releases) passed from v1.32.0 to v1.33.0 and identified four lost string constraints in reverse. The CLI and mobile offline inspector agreed. An upgrade from e2c0668 preserved a stored unknown report and review tag. A new compatible revision could be approved. Activating its key blocked approval. A separate SQLite run kept all four revisions of the pinned example after reopening.
+
+Node 24.24.0 passed 99 tests with 98.61% line and 95.85% branch coverage across instrumented source. Lint, the benchmark, both offline builds and Chromium 158 passed. Browser exports matched all ten CLI reports without external requests. OpenAI Codex implemented, tested and documented this change.
+
+Next, measure which of the 39 operations with alternate media types reuse the JSON schema. The Kubernetes discovery route offers four representations. A shared reference alone cannot establish their wire compatibility.
+
 ## 0.2 in progress · Security diagnostics · December 28, 2026
 
 [Issue 25](https://github.com/mukhzir/contract-room/issues/25) adds a read-only security inventory to the CLI and a [standalone browser audit](README.md#which-routes-inherit-a-sign-in-requirement). The [ten-file replay](docs/openapi-audit.md#security-results-on-the-pinned-sample) found four unreferenced definitions, 21 local rules, 37 overrides and 30 operations without a declaration. Every previous counter and the Kubernetes version replay stayed unchanged. One of 88 operations compiles in isolation. All ten complete documents remain blocked.

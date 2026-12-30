@@ -20,9 +20,10 @@
 8. Completed [draft recovery](https://github.com/mukhzir/contract-room/issues/16) with explicit reuse and event checks after a lost response.
 9. Completed [strict UTF-8 file decoding](https://github.com/mukhzir/contract-room/issues/18) across both CLIs, initial room seed and browser file picker.
 10. Completed [bodyless HTTP 204 comparison](https://github.com/mukhzir/contract-room/issues/20) with a DELETE example, independent replay and persisted review checks.
-11. Completed the [Kubernetes version replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation). The isolated operation compiles. All ten complete documents remain blocked.
+11. Completed the [Kubernetes version replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) for description-only errors and required string defaults.
 12. Completed the [security inventory](docs/openapi-audit.md#which-operations-use-a-security-scheme) and standalone audit. Four of ten definitions are unreferenced. All comparison gates remain in place.
-13. Evaluate whether documents containing only unused local scheme definitions can enter review. Start with the full Kubernetes version file and keep explicit security requirements, references and ambiguous declarations blocked.
+13. Completed [unused header key support](docs/api.md#unused-api-keys) and a [real upgrade and rollback](docs/openapi-audit.md#compare-two-kubernetes-releases). The complete Kubernetes version file passes. Explicit security rules stay blocked.
+14. Measure how often alternate media types share a schema with JSON. Start with Kubernetes discovery and keep unsupported representations outside the approval path.
 
 ## Later release decisions
 
