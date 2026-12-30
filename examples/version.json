@@ -14,6 +14,9 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "BuildKey": {"type": "apiKey", "in": "header", "name": "X-Build-Key"}
+    },
     "schemas": {
       "Build": {
         "type": "object",

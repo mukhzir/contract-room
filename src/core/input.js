@@ -101,6 +101,31 @@ export function queryParameters(scope, at, inherited = new Map()) {
   return result;
 }
 
+// The root and operation allowlists reject every security requirement, even
+// an empty override. Only under that invariant can a definition be inert.
+function checkComponents(components) {
+  keys(components, ['schemas', 'securitySchemes'], '/components');
+  const hasSchemes = Object.hasOwn(components, 'securitySchemes');
+  if (!hasSchemes || Object.hasOwn(components, 'schemas')) {
+    requireInput(isMap(components.schemas), 'Expected components.schemas.');
+  }
+  if (!hasSchemes) return;
+  const schemes = components.securitySchemes;
+  requireInput(isMap(schemes), 'Expected components.securitySchemes to be an object.');
+  for (const [key, scheme] of Object.entries(schemes)) {
+    requireInput(/^[a-zA-Z0-9._-]+$/.test(key), 'Invalid security scheme identifier.');
+    const at = '/components/securitySchemes/' + key;
+    keys(scheme, ['type', 'in', 'name', 'description'], at);
+    supported(scheme.type === 'apiKey' && scheme.in === 'header', at,
+      'Only unused inline header API keys are supported.');
+    // HTTP field names must be tokens (RFC 9110 sections 5.1 and 5.6.2).
+    requireInput(typeof scheme.name === 'string' && /^[!#$%&'*+.^_`|~A-Za-z0-9-]+$/.test(scheme.name),
+      'Invalid API key header name at ' + at);
+    requireInput(!Object.hasOwn(scheme, 'description') || typeof scheme.description === 'string',
+      'Expected a string description at ' + at);
+  }
+}
+
 // Compile only the supported wire contract. Bound expansion as well as input
 // size: a tiny DAG of local references can otherwise expand exponentially.
 export function compile(doc) {
@@ -108,10 +133,7 @@ export function compile(doc) {
   supported(typeof doc.openapi === 'string' && /^3\.0\.\d+$/.test(doc.openapi), '/openapi', 'Expected OpenAPI 3.0.x.');
   requireInput(isMap(doc.info) && typeof doc.info.title === 'string' &&
     typeof doc.info.version === 'string', 'Missing API title or version.');
-  if (Object.hasOwn(doc, 'components')) {
-    keys(doc.components, ['schemas'], '/components');
-    requireInput(isMap(doc.components.schemas), 'Expected components.schemas.');
-  }
+  if (Object.hasOwn(doc, 'components')) checkComponents(doc.components);
   requireInput(isMap(doc.paths) && Object.keys(doc.paths).length, 'Expected at least one path.');
   let budget = 5000;
   function schema(s, at, context, stack = [], depth = 0) {

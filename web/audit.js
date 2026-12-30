@@ -83,10 +83,10 @@ function render(doc,example) {
   }
   byId('verdict').classList.toggle('ok',compiles);
   byId('verdict').textContent = compiles ? 'Supported contract' : 'Unsupported contract';
-  const securityBlocked = report.documentFeatures.includes('security') || report.operationBlockers.security;
+  const securityBlocked = state !== 'absent' || report.operationBlockers.security;
   byId('explanation').textContent = 'Operations supported in isolation · '+supportedInIsolation+' of '+operations+'. '+
     (compiles ? 'The complete document fits the comparison rules.' :
-      securityBlocked ? 'Security declarations block full comparison.' : 'See the summary for unsupported features.');
+      securityBlocked ? 'Explicit security rules block full comparison.' : 'See the summary for unsupported features.');
   const problems = Object.keys(security.problems).map(key=>diagnostic[key]);
   if (security.schemes.invalid && !security.problems.invalidScheme) problems.push('invalid scheme');
   if (security.schemes.unresolved && !security.problems.unresolvedScheme) problems.push('unresolved reference');

@@ -233,6 +233,15 @@ async function main() {
       await p.waitForSelector('.field:has-text("HTTP 401")');
       await checkWidths(p);
       await p.click('#publish');
+      const secured = JSON.parse(await p.inputValue('#spec'));
+      assert.equal(secured.components.securitySchemes.BuildKey.in,'header');
+      secured.paths['/version/'].get.security = [{BuildKey:[]}];
+      await p.fill('#spec',JSON.stringify(secured));
+      await p.click('#editor .primary');
+      await p.waitForSelector('#status:has-text("Unverified contract")');
+      assert.match(await p.textContent('#findings .warning'),/\/paths\/~1version~1\/get\/security/);
+      assert.equal(await p.locator('.finding').count(),0);
+      await p.click('#publish');
       await p.click('#query');
       await p.click('#editor .primary');
       await p.waitForSelector('.request-line');

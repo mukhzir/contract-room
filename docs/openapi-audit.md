@@ -51,7 +51,7 @@ Run the [three-route example](../examples/security.json) with the CLI.
 node src/audit.js --details examples/security.json
 ```
 
-Expect exit 1. The compiler blocks security declarations during comparison. The separate audit can still explain each operation, even when it compiles in isolation.
+Expect exit 1. The compiler blocks explicit security requirements during comparison. The separate audit can still explain each operation, even when it compiles in isolation.
 
 | Operation | Source | Effective rule |
 | --- | --- | --- |
@@ -84,11 +84,13 @@ The auditor checks scheme names, basic scheme shapes, requirement objects and sc
 | Twilio | 3 | 0 | 0 | 37 | 0 |
 | Total | 10 | 4 | 21 | 37 | 30 |
 
-All 37 Twilio operations explicitly repeat the root requirement. They count as overrides because the presence of the operation field determines the source. Across the sample, 58 operations require a named scheme, 30 have no declaration and none inherit a root. All counters present in the [previous report](https://github.com/mukhzir/contract-room/blob/909a02e6f8bf5244475aee043858321d17c73857/bench/openapi-results.json) are unchanged.
+All 37 Twilio operations explicitly repeat the root requirement. They count as overrides because the presence of the operation field determines the source. Across the sample, 58 operations require a named scheme, 30 have no declaration and none inherit a root.
 
-## Public sample · Replayed December 28, 2026
+## Public sample · Replayed December 30, 2026
 
-**0 of 10 documents and 1 of 88 isolated operations compiled.** Every document declared security features outside the subset. Kubernetes `GET /version/` compiled in isolation. The built-in Parcel baseline provided a separate positive control with 3 of 3 operations supported.
+**1 of 10 complete documents and 1 of 88 isolated operations compiled.** Compared with the [previous report](https://github.com/mukhzir/contract-room/blob/e2c06682deec510c7d3238df18f7cb480beec9d7/bench/openapi-results.json), only the Kubernetes version file switched to supported and the complete-document count rose from zero to one. All hashes and other counts stayed the same.
+
+All ten files still have `security` in `documentFeatures`. That records the presence of a definition or root rule. In the version file, `BearerToken` is an [unused header key](api.md#unused-api-keys). The other three Kubernetes documents also have unused definitions, but other features block them. For example, `GET /api/` declares several response media types and uses schema extensions.
 
 | Source | Files | Operations | Unsupported statuses | Unsupported parameters | Extensions | Declares 201 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -124,9 +126,31 @@ After downloading the sample, run the [version replay](../bench/version.js) in t
 node bench/version.js "$corpus"
 ```
 
-The command verifies the SHA-256 of the pinned [Kubernetes version document](https://github.com/kubernetes/kubernetes/blob/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3/version_openapi.json). The whole document must remain blocked by `components.securitySchemes`. Its one operation and local schemas must compile in isolation. The replay holds the isolated input in memory, writes no room data and makes no network requests.
+The command verifies the SHA-256 of the pinned [Kubernetes version document](https://github.com/kubernetes/kubernetes/blob/b63bb470f728d1215ebf2aa9c11c91ca3cdcd210/api/openapi-spec/v3/version_openapi.json) and compares the complete document with itself. It expects a clear verdict. Adding a requirement for the existing key at the root or on the GET operation must return `unknown` with the corresponding pointer. All edits use separate in-memory copies. The replay writes no room data and makes no network requests.
 
-Two synthetic edits exercise the real operation. Start from a copy without the 401 and compare it with the original operation. The new status must trigger a break with no field failure. Then remove `gitVersion` from both the required list and the 200 schema’s properties. The generated JSON must omit the field and fail the reader’s string check. The replay exits 2 on a changed input hash or unexpected outcome. These are controlled comparisons, not changes observed between Kubernetes releases.
+Two further synthetic edits exercise the response rules. Start from a copy without the 401 and compare it with the original. The new status must trigger a break with no field failure. Then remove `gitVersion` from both the required list and the 200 schema’s properties. The generated JSON must omit the field and fail the reader’s string check. Both reverse comparisons must pass. The replay exits 2 on a changed input hash or unexpected outcome.
+
+### Compare two Kubernetes releases
+
+This separate experiment uses the complete version documents from [v1.32.0](https://github.com/kubernetes/kubernetes/blob/70d3cc986aa8221cd1dfb1121852688902d3bf53/api/openapi-spec/v3/version_openapi.json) and [v1.33.0](https://github.com/kubernetes/kubernetes/blob/60a317eadfcb839692a68eab88b2096f4d708f4f/api/openapi-spec/v3/version_openapi.json). The latter is byte-identical to the version file in the ten-document sample. To run just this experiment and the version checks, use a fresh directory.
+
+```bash
+pair=$(mktemp -d)
+base=https://raw.githubusercontent.com/kubernetes/kubernetes
+file=api/openapi-spec/v3/version_openapi.json
+curl -fsSL --max-time 20 "$base/70d3cc986aa8221cd1dfb1121852688902d3bf53/$file" -o "$pair/older.json"
+curl -fsSL --max-time 20 "$base/60a317eadfcb839692a68eab88b2096f4d708f4f/$file" -o "$pair/version_openapi.json"
+node bench/version.js "$pair" "$pair/older.json"
+```
+
+The replay checks both hashes before comparing the releases. To inspect the actual rollback examples, run `node src/cli.js "$pair/version_openapi.json" "$pair/older.json" examples/version-clients.json` in the same shell. Expect exit 1.
+
+| Direction for GET /version/ | Verdict | Evidence |
+| --- | --- | --- |
+| v1.32.0 → v1.33.0 | Clear | The older response schema permits additional properties. The newer schema constrains four of them to strings when present. |
+| v1.33.0 → v1.32.0 | Breaking | The older schema permits any value for `emulationMajor`, `emulationMinor`, `minCompatibilityMajor` and `minCompatibilityMinor`. |
+
+Each rollback example assigns `null` to one of those four fields. Omitting the optional field would satisfy both versions. Every example still contains a string `gitVersion`. The finding concerns values allowed by the schema. The replay neither queries a cluster nor shows that a real server returned those values.
 
 ### What changed in the audit?
 

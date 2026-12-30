@@ -80,7 +80,9 @@ The first command exits 1 and names the missing `region`. The reverse comparison
 
 Run `node src/audit.js --details examples/baseline.json` or supply your own local OpenAPI 3.0 JSON files. The audit lists unsupported features together and shows which operations they affect. It reads files offline and leaves review decisions untouched.
 
-In a [sample of ten public specifications](docs/openapi-audit.md), **1 of 88 operations** compiled in isolation. Kubernetes `GET /version/` declares a JSON success and an unauthorized response. The [offline replay](docs/openapi-audit.md#replay-the-kubernetes-version-operation) tests both against the pinned source. All ten complete documents still have unsupported features, including security declarations.
+The complete Kubernetes **`GET /version/`** document now passes the compiler unchanged. It defines a header API key without applying it. The nine other files in the [ten-document sample](docs/openapi-audit.md) still contain unsupported features. One of 88 operations passes in isolation.
+
+In a [two-release replay](docs/openapi-audit.md#compare-two-kubernetes-releases), upgrading this endpoint from Kubernetes v1.32.0 to v1.33.0 passed. Reversing the comparison exposed four optional fields that lost their string constraints. The monitor's required `gitVersion` check still passed.
 
 ### Which routes inherit a sign-in requirement?
 
@@ -97,6 +99,8 @@ node src/cli.js examples/version.json examples/version-changed.json examples/ver
 ```
 
 The command exits 1 with two findings and one failed field check.
+
+Both files define an unused `BuildKey`. In the proposal editor, add `"security": [{"BuildKey": []}],` just before `"responses"` and compare again. The result changes to **Unverified contract**. Any explicit security rule blocks approval, including an empty override.
 
 ## How it works
 
